@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { authenticate } from '../../middlewares/auth.middleware';
-import { requirePermission } from '../../middlewares/rbac.middleware';
+import { requirePermission, requireRoles } from '../../middlewares/rbac.middleware';
 import { validate, uuidParam, paginationQuery } from '../../middlewares/validate.middleware';
 import { asyncHandler, NotFoundError, ValidationError } from '../../middlewares/error.middleware';
 import { successResponse, paginationMeta } from '../../shared/response';
 import { pool } from '../../config/database';
+import { auditService } from '../../shared/audit.service';
+import { checkAndNotifyLowStock } from '../../shared/lowStockAlert';
 import { z } from 'zod';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -15,8 +17,8 @@ const AdjustmentDto = z.object({
   productId: z.string().uuid(),
   locationId: z.string().uuid(),
   batchNumber: z.string().default('DEFAULT_BATCH'),
-  quantity: z.number().int(),
-  type: z.enum(['adjustment', 'damaged']),
+  quantity: z.number().int().refine((n) => n !== 0, 'Quantity must be non-zero'),
+  type: z.enum(['purchase_in', 'adjustment', 'damaged']),
   notes: z.string().optional(),
 });
 
@@ -26,6 +28,12 @@ const TransferDto = z.object({
   destinationLocationId: z.string().uuid(),
   quantity: z.number().int().positive(),
   notes: z.string().optional(),
+}).refine((d) => d.sourceLocationId !== d.destinationLocationId, {
+  message: 'Source and destination locations must differ',
+});
+
+const TransferStatusDto = z.object({
+  status: z.enum(['approved', 'dispatched', 'received', 'cancelled']),
 });
 
 const router = Router();
@@ -34,6 +42,7 @@ router.use(authenticate);
 // ── GET / — inventory list with low-stock flag ────────────────────────────────
 router.get(
   '/',
+  requirePermission('inventory.read'),
   validate({ query: paginationQuery }),
   asyncHandler(async (req, res) => {
     const { page, limit, search } = req.query as any;
@@ -75,6 +84,7 @@ router.get(
 // ── GET /low-stock — items below threshold ────────────────────────────────────
 router.get(
   '/low-stock',
+  requirePermission('inventory.read'),
   asyncHandler(async (req, res) => {
     const result = await pool.query(
       `SELECT i.*, p.common_name, p.sku, l.name AS location_name
@@ -100,8 +110,8 @@ router.post(
     try {
       await client.query('BEGIN');
 
-      // Find inventory record
-      const invResult = await client.query(
+      // Find or create inventory record for purchase_in
+      let invResult = await client.query(
         `SELECT id, quantity_available, quantity_damaged
          FROM inventory
          WHERE product_id = $1 AND location_id = $2 AND batch_number = $3 AND tenant_id = $4
@@ -110,11 +120,20 @@ router.post(
       );
 
       if (!invResult.rows[0]) {
-        throw new NotFoundError('Inventory record');
+        if (d.quantity < 0) {
+          throw new NotFoundError('Inventory record');
+        }
+        invResult = await client.query(
+          `INSERT INTO inventory (tenant_id, product_id, location_id, quantity_available, batch_number)
+           VALUES ($1, $2, $3, 0, $4)
+           RETURNING id, quantity_available, quantity_damaged`,
+          [req.tenantId, d.productId, d.locationId, d.batchNumber]
+        );
       }
 
       const inv = invResult.rows[0];
-      const newQty = inv.quantity_available + d.quantity;
+      const delta = d.type === 'damaged' ? -Math.abs(d.quantity) : d.quantity;
+      const newQty = inv.quantity_available + delta;
 
       if (newQty < 0) {
         throw new ValidationError(`Insufficient stock. Available: ${inv.quantity_available}`);
@@ -142,17 +161,53 @@ router.post(
         `INSERT INTO inventory_movements
            (tenant_id, inventory_id, type, quantity, notes, performed_by)
          VALUES ($1, $2, $3, $4, $5, $6)`,
-        [req.tenantId, inv.id, d.type, d.quantity, d.notes ?? null, req.user!.userId]
+        [req.tenantId, inv.id, d.type, delta, d.notes ?? null, req.user!.userId]
+      );
+
+      await auditService.log(
+        {
+          tenantId: req.tenantId,
+          userId: req.user!.userId,
+          action: `inventory.${d.type}`,
+          resource: 'inventory',
+          resourceId: inv.id,
+          details: { productId: d.productId, locationId: d.locationId, delta, newQty, notes: d.notes },
+          ipAddress: req.ip,
+        },
+        client
       );
 
       await client.query('COMMIT');
-      res.json(successResponse({ adjusted: true }, 'Stock adjusted successfully'));
+      checkAndNotifyLowStock(req.tenantId!, d.productId, d.locationId).catch(() => {});
+      res.json(successResponse({ adjusted: true, quantityAvailable: newQty }, 'Stock adjusted successfully'));
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;
     } finally {
       client.release();
     }
+  })
+);
+
+// ── GET /transfers — list inter-location transfers ────────────────────────────
+router.get(
+  '/transfers',
+  requirePermission('inventory.read'),
+  asyncHandler(async (req, res) => {
+    const result = await pool.query(
+      `SELECT st.*, p.common_name, p.sku,
+              sl.name AS source_location_name,
+              dl.name AS destination_location_name
+       FROM stock_transfers st
+       JOIN products p ON p.id = st.product_id
+       JOIN locations sl ON sl.id = st.source_location_id
+       JOIN locations dl ON dl.id = st.destination_location_id
+       WHERE st.tenant_id = $1
+       ORDER BY st.created_at DESC
+       LIMIT 100`,
+      [req.tenantId]
+    );
+    res.json(successResponse(result.rows));
   })
 );
 
@@ -170,14 +225,101 @@ router.post(
        RETURNING *`,
       [req.tenantId, d.productId, d.sourceLocationId, d.destinationLocationId, d.quantity, d.notes ?? null, req.user!.userId]
     );
+    await auditService.log({
+      tenantId: req.tenantId,
+      userId: req.user!.userId,
+      action: 'inventory.transfer_request',
+      resource: 'stock_transfers',
+      resourceId: result.rows[0].id,
+      details: d,
+      ipAddress: req.ip,
+    });
     res.status(201).json(successResponse(result.rows[0], 'Transfer request created'));
+  })
+);
+
+// ── PATCH /transfers/:id/status — approve / dispatch / receive transfer ──────
+router.patch(
+  '/transfers/:id/status',
+  requirePermission('inventory.write'),
+  validate({ params: uuidParam, body: TransferStatusDto }),
+  asyncHandler(async (req, res) => {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const trRes = await client.query(
+        `SELECT * FROM stock_transfers WHERE id = $1 AND tenant_id = $2 FOR UPDATE`,
+        [req.params.id, req.tenantId]
+      );
+      if (!trRes.rows[0]) throw new NotFoundError('Stock transfer');
+      const tr = trRes.rows[0];
+      const nextStatus = req.body.status;
+
+      if (tr.status === 'received' || tr.status === 'cancelled') {
+        throw new ValidationError(`Transfer is already ${tr.status}`);
+      }
+
+      if (nextStatus === 'received') {
+        const srcInv = await client.query(
+          `SELECT id, quantity_available FROM inventory
+           WHERE tenant_id = $1 AND product_id = $2 AND location_id = $3 AND quantity_available >= $4
+           ORDER BY expiry_date ASC NULLS LAST LIMIT 1 FOR UPDATE`,
+          [req.tenantId, tr.product_id, tr.source_location_id, tr.quantity]
+        );
+        if (!srcInv.rows[0]) {
+          throw new ValidationError('Insufficient source stock to complete transfer');
+        }
+        await client.query(
+          `UPDATE inventory SET quantity_available = quantity_available - $1, updated_at = NOW() WHERE id = $2`,
+          [tr.quantity, srcInv.rows[0].id]
+        );
+        await client.query(
+          `INSERT INTO inventory_movements (tenant_id, inventory_id, type, quantity, reference_id, performed_by, notes)
+           VALUES ($1, $2, 'transfer_out', $3, $4, $5, 'Inter-location stock transfer out')`,
+          [req.tenantId, srcInv.rows[0].id, -tr.quantity, tr.id, req.user!.userId]
+        );
+
+        const dstInv = await client.query(
+          `INSERT INTO inventory (tenant_id, product_id, location_id, quantity_available, batch_number)
+           VALUES ($1, $2, $3, $4, 'DEFAULT_BATCH')
+           ON CONFLICT (product_id, location_id, batch_number)
+           DO UPDATE SET quantity_available = inventory.quantity_available + EXCLUDED.quantity_available, updated_at = NOW()
+           RETURNING id`,
+          [req.tenantId, tr.product_id, tr.destination_location_id, tr.quantity]
+        );
+        await client.query(
+          `INSERT INTO inventory_movements (tenant_id, inventory_id, type, quantity, reference_id, performed_by, notes)
+           VALUES ($1, $2, 'transfer_in', $3, $4, $5, 'Inter-location stock transfer in')`,
+          [req.tenantId, dstInv.rows[0].id, tr.quantity, tr.id, req.user!.userId]
+        );
+      }
+
+      const updated = await client.query(
+        `UPDATE stock_transfers
+         SET status = $1,
+             approved_by = CASE WHEN $1 = 'approved' THEN $2 ELSE approved_by END,
+             updated_at = NOW()
+         WHERE id = $3 AND tenant_id = $4
+         RETURNING *`,
+        [nextStatus, req.user!.userId, tr.id, req.tenantId]
+      );
+
+      await client.query('COMMIT');
+      res.json(successResponse(updated.rows[0], `Transfer status updated to ${nextStatus}`));
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
   })
 );
 
 // ── GET /movements/:productId — movement history ──────────────────────────────
 router.get(
   '/movements/:productId',
-  validate({ params: uuidParam.extend({ productId: z.string().uuid() }).omit({ id: true }).extend({ productId: z.string().uuid() }) }),
+  requirePermission('inventory.read'),
+  validate({ params: z.object({ productId: z.string().uuid() }) }),
   asyncHandler(async (req, res) => {
     const result = await pool.query(
       `SELECT im.*, u.first_name, u.last_name, l.name AS location_name
@@ -228,6 +370,7 @@ const AnnouncementDto = z.object({
 // ── GET /owner/overview — Nursery Owner Dashboard Supply KPIs ─────────────────
 router.get(
   '/owner/overview',
+  requireRoles('owner', 'manager', 'staff'),
   asyncHandler(async (req, res) => {
     const tenantId = req.tenantId;
 
@@ -359,6 +502,7 @@ router.get(
 // ── GET /owner/demand — Live farmer demand and notification list ───────────────
 router.get(
   '/owner/demand',
+  requireRoles('owner', 'manager', 'staff'),
   asyncHandler(async (req, res) => {
     const tenantId = req.tenantId;
     const { status = 'active' } = req.query as { status?: string };
@@ -530,6 +674,7 @@ router.put(
 // ── GET /owner/pre-bookings — Manage Farmer Pre-Bookings ───────────────────────
 router.get(
   '/owner/pre-bookings',
+  requireRoles('owner', 'manager', 'staff'),
   asyncHandler(async (req, res) => {
     const { status } = req.query as any;
     let query = `
@@ -585,6 +730,7 @@ router.patch(
 // ── GET /owner/announcements — List owner broadcasts ──────────────────────────
 router.get(
   '/owner/announcements',
+  requireRoles('owner', 'manager', 'staff'),
   asyncHandler(async (req, res) => {
     const result = await pool.query(
       `SELECT * FROM nursery_announcements WHERE tenant_id = $1 ORDER BY created_at DESC`,

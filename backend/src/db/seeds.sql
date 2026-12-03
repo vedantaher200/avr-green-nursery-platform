@@ -33,6 +33,17 @@ INSERT INTO permissions (id, code, description) VALUES
 ('22222222-2222-2222-2222-222222222210', 'delivery.execute', 'Update delivery status and push live GPS coordinates'),
 ('22222222-2222-2222-2222-222222222211', 'reports.view', 'Generate and view financial & inventory valuation analytics');
 
+-- 3B. ROLE PERMISSIONS MATRIX
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id FROM roles r, permissions p
+WHERE (r.name = 'super_admin')
+   OR (r.name IN ('owner', 'manager') AND p.code <> 'tenants.manage')
+   OR (r.name = 'staff' AND p.code IN ('nursery.read', 'catalog.read', 'inventory.read', 'inventory.write', 'orders.read', 'orders.write'))
+   OR (r.name = 'delivery_agent' AND p.code IN ('orders.read', 'delivery.execute'))
+   OR (r.name = 'customer' AND p.code IN ('nursery.read', 'catalog.read', 'orders.read'))
+   OR (r.name = 'supplier' AND p.code IN ('nursery.read', 'catalog.read', 'inventory.read'))
+ON CONFLICT (role_id, permission_id) DO NOTHING;
+
 -- 4. DEMO TENANTS & REGIONAL NURSERY LOCATIONS (Maharashtra Nursery Cluster)
 INSERT INTO tenants (id, name, slug, subscription_plan_id, status) VALUES
 ('33333333-3333-3333-3333-333333333333', 'AVR Green Nursery - Yeola Central', 'avrgreen-yeola', '00000000-0000-0000-0000-000000000002', 'active'),
@@ -52,16 +63,16 @@ INSERT INTO locations (id, tenant_id, nursery_id, type, name, address, geo_lat, 
 ('55555555-5555-5555-5555-555555555503', '33333333-3333-3333-3333-333333333335', '44444444-4444-4444-4444-444444444446', 'branch', 'Panchavati Hi-Tech Nursery', '{"street": "Dindori Road, Panchavati", "city": "Nashik", "state": "Maharashtra", "pincode": "422003"}', 20.011000, 73.790000, '+91 9900000031'),
 ('55555555-5555-5555-5555-555555555504', '33333333-3333-3333-3333-333333333336', '44444444-4444-4444-4444-444444444447', 'branch', 'Chandwad Kisan Center', '{"street": "Lasalgaon Road, Chandwad", "city": "Chandwad", "state": "Maharashtra", "pincode": "423101"}', 20.327500, 74.241900, '+91 9900000041');
 
--- 5. DEMO USERS FOR ALL 7 ROLES (Password: 'Password123!')
--- Hash generated using bcrypt for 'Password123!'
+-- 5. DEMO USERS FOR ALL 7 ROLES
+-- Staff/Enterprise Passwords: 'Admin@123456' | Customer/Driver PIN: '123456'
 INSERT INTO users (id, tenant_id, role_id, email, phone, password_hash, first_name, last_name, status) VALUES
-('66666666-6666-6666-6666-666666666601', NULL, '11111111-1111-1111-1111-111111111111', 'admin@avrgreen.com', '+91 9900000001', '$2a$12$kdRfEs4XoziCJ4oCGhNlZOE05ldLu8VW7CdvIFmyzzuW167deysje', 'Global', 'SuperAdmin', 'active'),
-('66666666-6666-6666-6666-666666666602', '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111112', 'owner@avrnursery.com', '+91 9900000002', '$2a$12$kdRfEs4XoziCJ4oCGhNlZOE05ldLu8VW7CdvIFmyzzuW167deysje', 'Vaibhav', 'NurseryOwner', 'active'),
-('66666666-6666-6666-6666-666666666603', '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111113', 'manager@avrnursery.com', '+91 9900000003', '$2a$12$kdRfEs4XoziCJ4oCGhNlZOE05ldLu8VW7CdvIFmyzzuW167deysje', 'Ramesh', 'Manager', 'active'),
-('66666666-6666-6666-6666-666666666604', '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111114', 'staff@avrnursery.com', '+91 9900000004', '$2a$12$kdRfEs4XoziCJ4oCGhNlZOE05ldLu8VW7CdvIFmyzzuW167deysje', 'Suresh', 'StaffMember', 'active'),
-('66666666-6666-6666-6666-666666666605', '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111115', 'customer@gmail.com', '+91 9900000005', '$2a$12$kdRfEs4XoziCJ4oCGhNlZOE05ldLu8VW7CdvIFmyzzuW167deysje', 'Ananya', 'Customer', 'active'),
-('66666666-6666-6666-6666-666666666606', '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111116', 'driver@avrlogistics.com', '+91 9900000006', '$2a$12$kdRfEs4XoziCJ4oCGhNlZOE05ldLu8VW7CdvIFmyzzuW167deysje', 'Rajesh', 'DeliveryRider', 'active'),
-('66666666-6666-6666-6666-666666666607', '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111117', 'vendor@greenagro.com', '+91 9900000007', '$2a$12$kdRfEs4XoziCJ4oCGhNlZOE05ldLu8VW7CdvIFmyzzuW167deysje', 'GreenAgro', 'WholesaleSupplier', 'active');
+('66666666-6666-6666-6666-666666666601', NULL, '11111111-1111-1111-1111-111111111111', 'admin@avrgreen.com', '+91 9900000001', '$2a$12$/ey4Q7.o9cn.9XHej.P7SeWhhEEYacAA5QPHKVVPrGKd20QItc2w6', 'Global', 'SuperAdmin', 'active'),
+('66666666-6666-6666-6666-666666666602', '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111112', 'owner@avrnursery.com', '+91 9900000002', '$2a$12$/ey4Q7.o9cn.9XHej.P7SeWhhEEYacAA5QPHKVVPrGKd20QItc2w6', 'Vaibhav', 'NurseryOwner', 'active'),
+('66666666-6666-6666-6666-666666666603', '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111113', 'manager@avrnursery.com', '+91 9900000003', '$2a$12$/ey4Q7.o9cn.9XHej.P7SeWhhEEYacAA5QPHKVVPrGKd20QItc2w6', 'Ramesh', 'Manager', 'active'),
+('66666666-6666-6666-6666-666666666604', '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111114', 'staff@avrnursery.com', '+91 9900000004', '$2a$12$/ey4Q7.o9cn.9XHej.P7SeWhhEEYacAA5QPHKVVPrGKd20QItc2w6', 'Suresh', 'StaffMember', 'active'),
+('66666666-6666-6666-6666-666666666605', '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111115', 'customer@gmail.com', '+91 9900000005', '$2a$12$WGDDALJmQ1sKs3vvD1QZNeStatU59yFopFzd3gHg6wUXS/ZDoU73C', 'Ananya', 'Customer', 'active'),
+('66666666-6666-6666-6666-666666666606', '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111116', 'driver@avrlogistics.com', '+91 9900000006', '$2a$12$WGDDALJmQ1sKs3vvD1QZNeStatU59yFopFzd3gHg6wUXS/ZDoU73C', 'Rajesh', 'DeliveryRider', 'active'),
+('66666666-6666-6666-6666-666666666607', '33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111117', 'vendor@greenagro.com', '+91 9900000007', '$2a$12$/ey4Q7.o9cn.9XHej.P7SeWhhEEYacAA5QPHKVVPrGKd20QItc2w6', 'GreenAgro', 'WholesaleSupplier', 'active');
 
 -- 6. CATEGORIES & PRODUCTS
 INSERT INTO categories (id, tenant_id, name, slug) VALUES

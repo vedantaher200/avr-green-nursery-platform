@@ -24,11 +24,40 @@ class DashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  String _selectedRange = 'month';
+  Map<String, dynamic>? _filteredReport;
+  bool _loadingReport = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_loadFilteredReport);
+  }
+
+  Future<void> _loadFilteredReport() async {
+    final role = ref.read(authStateProvider).role ?? 'customer';
+    if (role == 'customer' || role == 'delivery_agent') return;
+    if (mounted) setState(() => _loadingReport = true);
+    try {
+      final data = await ref.read(reportRepositoryProvider).dashboard(range: _selectedRange);
+      if (mounted) setState(() => _filteredReport = data);
+    } catch (_) {
+      // Keep provider state if call fails
+    } finally {
+      if (mounted) setState(() => _loadingReport = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
     final role = authState.role ?? 'customer';
     final ownerOffersAsync = ref.watch(ownerOffersProvider);
+    final notificationsAsync = ref.watch(notificationsProvider);
+    final unreadCount = notificationsAsync.value
+            ?.where((n) => n['is_read'] != true)
+            .length ??
+        0;
 
     return Scaffold(
       backgroundColor: AVRColors.backgroundLight,
@@ -38,7 +67,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ref.invalidate(reportDashboardProvider);
           ref.invalidate(ordersListProvider);
           ref.invalidate(ownerOffersProvider);
-          await Future.delayed(const Duration(milliseconds: 400));
+          ref.invalidate(ownerInventoryOverviewProvider);
+          ref.invalidate(notificationsProvider);
+          ref.invalidate(deliveriesProvider);
+          await _loadFilteredReport();
         },
         child: Center(
           child: ConstrainedBox(
@@ -88,9 +120,32 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                   color: Colors.white.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: IconButton(
-                                  icon: const Icon(Icons.notifications_outlined, color: Colors.white, size: 20),
-                                  onPressed: () {},
+                                child: Stack(
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.notifications_outlined, color: Colors.white, size: 20),
+                                      tooltip: 'Notifications',
+                                      onPressed: () => context.push('/notifications'),
+                                    ),
+                                    if (unreadCount > 0)
+                                      Positioned(
+                                        right: 6,
+                                        top: 6,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(3),
+                                          decoration: const BoxDecoration(
+                                            color: AVRColors.terracotta,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                                          child: Text(
+                                            unreadCount > 9 ? '9+' : '$unreadCount',
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -111,10 +166,38 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         child: Row(
                           children: [
                             _buildQuickActionChip(
-                              icon: Icons.add_circle_outline,
-                              label: ref.tr('quick_action_add_variety'),
+                              icon: Icons.eco_outlined,
+                              label: 'Manage Plants',
                               color: AVRColors.forestGreen,
-                              onTap: () => context.push('/catalog'),
+                              onTap: () => context.push('/manage-plants'),
+                            ),
+                            const SizedBox(width: 8),
+                            _buildQuickActionChip(
+                              icon: Icons.people_outline,
+                              label: 'Customers',
+                              color: AVRColors.forestGreenDark,
+                              onTap: () => context.push('/customers'),
+                            ),
+                            const SizedBox(width: 8),
+                            _buildQuickActionChip(
+                              icon: Icons.badge_outlined,
+                              label: 'Employees',
+                              color: AVRColors.terracotta,
+                              onTap: () => context.push('/employees'),
+                            ),
+                            const SizedBox(width: 8),
+                            _buildQuickActionChip(
+                              icon: Icons.local_shipping_outlined,
+                              label: 'Suppliers & POs',
+                              color: AVRColors.warning,
+                              onTap: () => context.push('/suppliers'),
+                            ),
+                            const SizedBox(width: 8),
+                            _buildQuickActionChip(
+                              icon: Icons.receipt_outlined,
+                              label: 'Billing & GST',
+                              color: AVRColors.forestGreen,
+                              onTap: () => context.push('/billing'),
                             ),
                             const SizedBox(width: 8),
                             _buildQuickActionChip(
@@ -125,13 +208,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             ),
                             const SizedBox(width: 8),
                             _buildQuickActionChip(
-                              icon: Icons.location_on,
-                              label: ref.tr('quick_action_manage_location'),
-                              color: AVRColors.forestGreen,
-                              onTap: () => context.push('/owner/location'),
-                            ),
-                            const SizedBox(width: 8),
-                            _buildQuickActionChip(
                               icon: Icons.inventory_2_outlined,
                               label: ref.tr('quick_action_stock_adjust'),
                               color: AVRColors.terracotta,
@@ -139,25 +215,51 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             ),
                             const SizedBox(width: 8),
                             _buildQuickActionChip(
-                              icon: Icons.receipt_long_outlined,
-                              label: ref.tr('quick_action_all_orders'),
+                              icon: Icons.settings_outlined,
+                              label: 'Settings',
                               color: AVRColors.forestGreenDark,
-                              onTap: () => context.push('/orders'),
+                              onTap: () => context.push('/settings'),
                             ),
-                            const SizedBox(width: 8),
-                            _buildQuickActionChip(
-                              icon: Icons.local_shipping_outlined,
-                              label: ref.tr('quick_action_deliveries'),
-                              color: AVRColors.forestGreen,
-                              onTap: () => context.push('/deliveries'),
-                            ),
-                            const SizedBox(width: 8),
-                            _buildQuickActionChip(
-                              icon: Icons.bar_chart_rounded,
-                              label: ref.tr('nav_reports'),
-                              color: AVRColors.warning,
-                              onTap: () => context.push('/reports'),
-                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            const Text('Period: ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AVRColors.textSecondary)),
+                            const SizedBox(width: 6),
+                            for (final entry in const [
+                              ('today', 'Today'),
+                              ('week', '7 Days'),
+                              ('month', '30 Days'),
+                              ('year', 'This Year'),
+                              ('all', 'All Time'),
+                            ]) ...[
+                              ChoiceChip(
+                                label: Text(entry.$2, style: const TextStyle(fontSize: 11.5)),
+                                selected: _selectedRange == entry.$1,
+                                selectedColor: AVRColors.forestGreenSurface,
+                                onSelected: (_) {
+                                  if (_selectedRange != entry.$1) {
+                                    setState(() => _selectedRange = entry.$1);
+                                    _loadFilteredReport();
+                                  }
+                                },
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                            if (_loadingReport)
+                              const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: AVRColors.forestGreen),
+                              ),
                           ],
                         ),
                       ),
@@ -247,7 +349,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 const SliverToBoxAdapter(child: SizedBox(height: 10)),
 
                 SliverToBoxAdapter(
-                  child: AVRSectionHeader(title: ref.tr('recent_orders'), actionLabel: 'View All'),
+                  child: AVRSectionHeader(
+                    title: ref.tr('recent_orders'),
+                    actionLabel: 'View All',
+                    onActionTap: () => context.push('/orders'),
+                  ),
                 ),
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -259,7 +365,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 // Ã¢â€â‚¬Ã¢â€â‚¬ Top Selling Nursery Seedlings Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
                 const SliverToBoxAdapter(child: SizedBox(height: 16)),
                 SliverToBoxAdapter(
-                  child: AVRSectionHeader(title: ref.tr('top_selling_plants'), actionLabel: 'Catalog'),
+                  child: AVRSectionHeader(
+                    title: ref.tr('top_selling_plants'),
+                    actionLabel: 'Catalog',
+                    onActionTap: () => context.push('/catalog'),
+                  ),
                 ),
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -345,136 +455,147 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   List<Widget> _getKpisForRole(String role) {
     if (role == 'customer') {
       final orders = ref.watch(ordersListProvider).value ?? [];
+      final activeCount = orders.where((o) => o.status != 'delivered' && o.status != 'cancelled').length;
+      final completedCount = orders.where((o) => o.status == 'delivered').length;
+      final totalSpent = orders
+          .where((o) => o.status != 'cancelled')
+          .fold<double>(0.0, (sum, o) => sum + o.totalAmount);
       return [
         AVRStatCard(
           title: 'My Orders',
           value: '${orders.length}',
           icon: Icons.receipt_long,
           color: AVRColors.forestGreen,
-          trend: 'Active orders',
-          trendUp: true,
-        ),
-        const AVRStatCard(
-          title: 'Loyalty Points',
-          value: '1,240',
-          icon: Icons.stars_rounded,
-          color: AVRColors.terracotta,
-          subtitle: 'Ã¢â€šÂ¹124 equivalent',
+          subtitle: 'All placed orders',
+          onTap: () => context.push('/orders'),
         ),
         AVRStatCard(
-          title: 'Active Nursery Orders',
-          value: '${orders.where((o) => o.status != 'delivered' && o.status != 'cancelled').length}',
+          title: 'Active Orders',
+          value: '$activeCount',
           icon: Icons.local_shipping_outlined,
           color: AVRColors.forestGreenLight,
           subtitle: 'In fulfillment',
+          onTap: () => context.push('/orders'),
         ),
-        const AVRStatCard(
-          title: 'Saved',
-          value: 'Ã¢â€šÂ¹320',
-          icon: Icons.savings_outlined,
-          color: AVRColors.sage,
-          subtitle: 'Farmer discounts',
+        AVRStatCard(
+          title: 'Completed',
+          value: '$completedCount',
+          icon: Icons.check_circle_outline,
+          color: AVRColors.success,
+          subtitle: 'Delivered batches',
+          onTap: () => context.push('/orders'),
+        ),
+        AVRStatCard(
+          title: 'Total Spend',
+          value: '₹${totalSpent.toStringAsFixed(0)}',
+          icon: Icons.account_balance_wallet_outlined,
+          color: AVRColors.terracotta,
+          subtitle: 'Non-cancelled total',
+          onTap: () => context.push('/orders'),
         ),
       ];
     }
     if (role == 'delivery_agent') {
       final deliveries = ref.watch(deliveriesProvider).value ?? [];
+      final deliveredCount = deliveries.where((d) => d['status'] == 'delivered').length;
+      final activeCount = deliveries
+          .where((d) => d['status'] == 'in_transit' || d['status'] == 'assigned' || d['status'] == 'picked_up')
+          .length;
+      final failedCount = deliveries.where((d) => d['status'] == 'failed').length;
       return [
         AVRStatCard(
           title: "Assigned Deliveries",
           value: '${deliveries.length}',
           icon: Icons.local_shipping,
           color: AVRColors.forestGreen,
+          onTap: () => context.push('/deliveries'),
         ),
         AVRStatCard(
           title: 'Delivered',
-          value: '${deliveries.where((d) => d['status'] == 'delivered').length}',
+          value: '$deliveredCount',
           icon: Icons.check_circle,
           color: AVRColors.success,
+          onTap: () => context.push('/deliveries'),
         ),
         AVRStatCard(
-          title: 'In Transit',
-          value: '${deliveries.where((d) => d['status'] == 'in_transit' || d['status'] == 'assigned').length}',
+          title: 'Active / Transit',
+          value: '$activeCount',
           icon: Icons.pending_actions,
           color: AVRColors.warning,
+          onTap: () => context.push('/deliveries'),
         ),
-        const AVRStatCard(
-          title: 'Km Covered',
-          value: '28',
-          icon: Icons.route,
-          color: AVRColors.sage,
-          subtitle: 'Route optimized',
+        AVRStatCard(
+          title: 'Failed / Returned',
+          value: '$failedCount',
+          icon: Icons.report_problem_outlined,
+          color: AVRColors.danger,
+          onTap: () => context.push('/deliveries'),
         ),
       ];
     }
 
     // Owner / Manager default Ã¢â‚¬â€ Powered by live backend supply & inventory overview
+    final report = _filteredReport ?? ref.watch(reportDashboardProvider).value;
     final overview = ref.watch(ownerInventoryOverviewProvider).value;
-    final ownerOffers = ref.watch(ownerOffersProvider).value ?? [];
-    final activeOffersCount = ownerOffers.where((o) => (o['dynamic_status'] ?? o['status'])?.toString().toUpperCase() == 'ACTIVE').length;
+    final totalRevenue = ((report?['totalRevenue'] ?? 0) as num).toDouble();
+    final totalOrders = ((report?['totalOrders'] ?? 0) as num).toInt();
+    final totalPlants = ((report?['totalPlants'] ?? 0) as num).toInt();
+    final lowStockAlerts = ((report?['lowStockAlerts'] ?? 0) as num).toInt();
+    final totalCustomers = ((report?['totalCustomers'] ?? 0) as num).toInt();
 
-    final String readyStockStr = overview != null ? _formatNum(overview.totalReadyStock) : '25.4K';
-    final String reservedStockStr = overview != null ? _formatNum(overview.totalReservedStock) : '1,200';
-    final String prebookedStr = overview != null ? _formatNum(overview.totalPrebookedQuantity) : '18.5K';
-    final String futureProdStr = overview != null ? _formatNum(overview.totalFutureProduction) : '1.8L';
-    final String nextBatchDate = overview?.expectedProductionDate ?? '10 Oct 2026';
-    final String pendingBookings = overview != null ? '${overview.pendingPrebookingsCount}' : '3';
+    final String readyStockStr = overview != null ? _formatNum(overview.totalReadyStock) : '0';
+    final String reservedStockStr = overview != null ? _formatNum(overview.totalReservedStock) : '0';
+    final String prebookedStr = overview != null ? _formatNum(overview.totalPrebookedQuantity) : '0';
 
     return [
       AVRStatCard(
-        title: "Ready Stock",
-        value: readyStockStr,
-        icon: Icons.eco,
+        title: "Period Revenue",
+        value: '₹${totalRevenue.toStringAsFixed(0)}',
+        icon: Icons.currency_rupee,
         gradient: AVRColors.primaryGradient,
-        subtitle: 'Available for immediate dispatch',
+        subtitle: '$totalOrders orders in range',
+        onTap: () => context.push('/reports'),
+      ),
+      AVRStatCard(
+        title: "Plant Varieties",
+        value: '$totalPlants',
+        icon: Icons.eco,
+        color: AVRColors.forestGreen,
+        subtitle: 'Ready stock: $readyStockStr',
+        onTap: () => context.push('/manage-plants'),
+      ),
+      AVRStatCard(
+        title: "Low Stock Alerts",
+        value: '$lowStockAlerts',
+        icon: Icons.warning_amber_rounded,
+        color: lowStockAlerts > 0 ? AVRColors.danger : AVRColors.success,
+        subtitle: lowStockAlerts > 0 ? 'Items need restock' : 'All items healthy',
         onTap: () => context.push('/inventory'),
       ),
       AVRStatCard(
-        title: "Active Offers",
-        value: '$activeOffersCount Active',
-        icon: Icons.campaign_rounded,
-        color: AVRColors.warning,
-        subtitle: 'Farmer festival & bulk promos',
-        onTap: () => context.push('/owner/offers'),
+        title: 'Customers',
+        value: '$totalCustomers',
+        icon: Icons.people_outline,
+        color: AVRColors.forestGreenDark,
+        subtitle: 'Reserved units: $reservedStockStr',
+        onTap: () => context.push('/customers'),
       ),
       AVRStatCard(
-        title: "Reserved Stock",
-        value: reservedStockStr,
-        icon: Icons.lock_outline,
-        color: AVRColors.terracotta,
-        subtitle: 'Allocated for active orders',
-        onTap: () => context.push('/orders'),
-      ),
-      AVRStatCard(
-        title: 'Pre-booked Quantity',
+        title: 'Pre-booked Qty',
         value: prebookedStr,
         icon: Icons.bookmark_added_outlined,
-        color: AVRColors.forestGreenDark,
-        subtitle: 'Farmer advance reservations',
+        color: AVRColors.terracotta,
+        subtitle: '${overview?.pendingPrebookingsCount ?? 0} pending approval',
         onTap: () => context.push('/inventory'),
       ),
       AVRStatCard(
         title: 'Future Production',
-        value: futureProdStr,
+        value: _formatNum(overview?.totalFutureProduction ?? 0),
         icon: Icons.schedule,
         gradient: AVRColors.terracottaGradient,
-        subtitle: 'In greenhouse plug-trays',
-        onTap: () => context.push('/inventory'),
-      ),
-      AVRStatCard(
-        title: 'Expected Batch Date',
-        value: nextBatchDate,
-        icon: Icons.event_available,
-        color: AVRColors.warning,
-        subtitle: 'Next commercial harvest',
-        onTap: () => context.push('/inventory'),
-      ),
-      AVRStatCard(
-        title: 'Pending Pre-bookings',
-        value: pendingBookings,
-        icon: Icons.pending_actions,
-        color: AVRColors.error,
-        subtitle: 'Awaiting nursery approval',
+        subtitle: (overview?.expectedProductionDate?.isNotEmpty ?? false)
+            ? 'Next: ${overview!.expectedProductionDate}'
+            : 'Greenhouse plug-trays',
         onTap: () => context.push('/inventory'),
       ),
     ];
@@ -586,7 +707,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         AVRStatusBadge(status: order.status),
                         const SizedBox(height: 4),
                         Text(
-                          'Ã¢â€šÂ¹${order.totalAmount.toStringAsFixed(0)}',
+                          '₹${order.totalAmount.toStringAsFixed(0)}',
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AVRColors.forestGreen),
                         ),
                       ],
@@ -602,16 +723,31 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildTopProductsList() {
-    final products = [
-      {'name': 'G4 Green Chilli (Teja Variety)', 'sold': '14,200 saplings', 'revenue': 'Ã¢â€šÂ¹1,13,600'},
-      {'name': 'Hybrid Red Tomato (Abhinav)', 'sold': '12,500 saplings', 'revenue': 'Ã¢â€šÂ¹1,25,000'},
-      {'name': 'Indra Yellow Bell Pepper', 'sold': '4,800 saplings', 'revenue': 'Ã¢â€šÂ¹57,600'},
-      {'name': 'Alphonso Mango Graft (2-Year)', 'sold': '420 saplings', 'revenue': 'Ã¢â€šÂ¹1,05,000'},
-    ];
+    final report = _filteredReport ?? ref.watch(reportDashboardProvider).value;
+    final topSelling = (report?['topSellingPlants'] as List<dynamic>? ?? []);
+    if (topSelling.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: const Center(
+          child: Text(
+            'No completed sales yet for this period.',
+            style: TextStyle(fontSize: 12, color: AVRColors.textSecondary),
+          ),
+        ),
+      );
+    }
 
     return Column(
-      children: products.asMap().entries.map((e) {
-        final p = e.value;
+      children: topSelling.asMap().entries.map((e) {
+        final raw = Map<String, dynamic>.from(e.value as Map);
+        final name = raw['common_name']?.toString() ?? raw['commonName']?.toString() ?? 'Plant';
+        final sold = raw['units_sold'] ?? raw['unitsSold'] ?? 0;
+        final rev = double.tryParse((raw['revenue'] ?? 0).toString()) ?? 0;
         return Container(
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(14),
@@ -639,14 +775,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p['name']!, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                     const SizedBox(height: 2),
-                    Text(p['sold']!, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                    Text('$sold units sold', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
                   ],
                 ),
               ),
               Text(
-                p['revenue']!,
+                '₹${rev.toStringAsFixed(0)}',
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AVRColors.forestGreen),
               ),
             ],
@@ -710,11 +846,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${b.farmerName} Ã¢â‚¬Â¢ ${b.quantity} ${b.unit.toUpperCase()} (${b.totalPlants} plants)',
+                      '${b.farmerName} • ${b.quantity} ${b.unit.toUpperCase()} (${b.totalPlants} plants)',
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
                     ),
                     Text(
-                      'Target Ready: ${b.expectedReadyDate} Ã¢â‚¬Â¢ Total: Ã¢â€šÂ¹${b.totalAmount.toStringAsFixed(0)}',
+                      'Target Ready: ${b.expectedReadyDate} • Total: ₹${b.totalAmount.toStringAsFixed(0)}',
                       style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                     ),
                   ],

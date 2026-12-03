@@ -6,6 +6,8 @@ import { config } from './config';
 import { errorHandler } from './middlewares/error.middleware';
 import { optionalAuthenticate } from './middlewares/auth.middleware';
 import { logger } from './shared/logger';
+import { pool } from './config/database';
+import { mountSwagger } from './config/swagger';
 
 // ── Module Routes ─────────────────────────────────────────────────────────────
 import authRoutes from './modules/auth/auth.routes';
@@ -86,10 +88,17 @@ export function createApp(): Application {
     });
   });
 
-  app.get('/ready', (_req, res) => {
-    // Kubernetes readiness probe
-    res.json({ ready: true });
+  app.get('/ready', async (_req, res) => {
+    try {
+      await pool.query('SELECT 1');
+      res.json({ ready: true, database: 'connected' });
+    } catch {
+      res.status(503).json({ ready: false, database: 'disconnected' });
+    }
   });
+
+  // ── Swagger API Documentation ───────────────────────────────────────────────
+  mountSwagger(app);
 
   // ── API Routes ─────────────────────────────────────────────────────────────
   const apiBase = `/api/${config.app.apiVersion}`;

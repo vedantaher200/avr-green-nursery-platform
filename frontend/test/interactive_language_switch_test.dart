@@ -4,9 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:avrgreen/core/localization/app_strings.dart';
 import 'package:avrgreen/core/widgets/language_selector_dialog.dart';
-import 'package:avrgreen/features/dashboard/presentation/screens/dashboard_screen.dart';
-import 'package:avrgreen/features/customer/presentation/screens/farmer_offers_screen.dart';
-import 'package:avrgreen/features/inventory/presentation/screens/inventory_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

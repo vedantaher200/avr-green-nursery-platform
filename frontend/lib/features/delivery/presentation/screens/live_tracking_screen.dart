@@ -1,253 +1,340 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/localization/app_strings.dart';
 import 'package:go_router/go_router.dart';
+import 'package:socket_io_client/socket_io_client.dart' as io;
+import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/data/avr_repositories.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../auth/data/providers/auth_provider.dart';
 
-class LiveTrackingScreen extends ConsumerWidget {
+class LiveTrackingScreen extends ConsumerStatefulWidget {
   final String deliveryId;
 
   const LiveTrackingScreen({super.key, required this.deliveryId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LiveTrackingScreen> createState() => _LiveTrackingScreenState();
+}
+
+class _LiveTrackingScreenState extends ConsumerState<LiveTrackingScreen> {
+  bool _isLoading = true;
+  String? _error;
+  Map<String, dynamic> _track = {};
+  io.Socket? _socket;
+  double? _liveLat;
+  double? _liveLng;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_loadTracking);
+  }
+
+  @override
+  void dispose() {
+    _socket?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadTracking() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final data = await ref.read(deliveryRepositoryProvider).trackOrder(widget.deliveryId);
+      if (!mounted) return;
+      setState(() {
+        _track = data;
+        _liveLat = double.tryParse((data['current_lat'] ?? '').toString());
+        _liveLng = double.tryParse((data['current_lng'] ?? '').toString());
+        _isLoading = false;
+      });
+      _connectSocketIfAvailable(data['id']?.toString());
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString().replaceFirst('Exception: ', '');
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _connectSocketIfAvailable(String? deliveryUuid) async {
+    if (deliveryUuid == null || deliveryUuid.isEmpty) return;
+    final token = await ref.read(secureStorageProvider).read(key: 'access_token');
+    if (token == null || token.isEmpty) return;
+    final apiUri = Uri.parse(ref.read(apiClientProvider).dio.options.baseUrl);
+    final socketBase = '${apiUri.scheme}://${apiUri.authority}/tracking';
+
+    _socket?.dispose();
+    final sock = io.io(
+      socketBase,
+      io.OptionBuilder()
+          .setTransports(['websocket', 'polling'])
+          .setAuth({'token': token})
+          .disableAutoConnect()
+          .build(),
+    );
+
+    sock.onConnect((_) => sock.emit('track:delivery', deliveryUuid));
+    sock.on('location:changed', (payload) {
+      if (!mounted || payload is! Map) return;
+      setState(() {
+        _liveLat = double.tryParse((payload['lat'] ?? '').toString()) ?? _liveLat;
+        _liveLng = double.tryParse((payload['lng'] ?? '').toString()) ?? _liveLng;
+      });
+    });
+    sock.on('delivery:status_changed', (payload) {
+      if (!mounted || payload is! Map) return;
+      setState(() => _track = {..._track, 'status': payload['status']});
+    });
+
+    sock.connect();
+    _socket = sock;
+  }
+
+  int _progressStage(String deliveryStatus, String orderStatus) {
+    if (deliveryStatus == 'delivered' || orderStatus == 'delivered') return 4;
+    if (deliveryStatus == 'in_transit' || deliveryStatus == 'picked_up') return 3;
+    if (deliveryStatus == 'assigned' || orderStatus == 'dispatched') return 2;
+    if (orderStatus == 'packed' || orderStatus == 'confirmed') return 1;
+    return 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     ref.watch(appLanguageProvider);
+    final deliveryStatus = (_track['status'] ?? 'pending').toString();
+    final orderStatus = (_track['order_status'] ?? 'confirmed').toString();
+    final stage = _progressStage(deliveryStatus, orderStatus);
+    final agentFirst = _track['agent_first']?.toString() ?? '';
+    final agentLast = _track['agent_last']?.toString() ?? '';
+    final agentName = '$agentFirst $agentLast'.trim();
+    final agentPhone = _track['agent_phone']?.toString() ?? '';
+    final orderNumber = _track['order_number']?.toString() ?? widget.deliveryId;
+
     return Scaffold(
       backgroundColor: AVRColors.backgroundLight,
       appBar: AppBar(
-        title: const Text('Live Delivery Tracking 📍', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: Text('Track #$orderNumber', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
         backgroundColor: Colors.white,
         foregroundColor: AVRColors.textPrimary,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
+        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.pop()),
+        actions: [
+          IconButton(icon: const Icon(Icons.refresh, color: AVRColors.forestGreen), onPressed: _loadTracking),
+        ],
       ),
-      body: Column(
-        children: [
-          // Visual Map Simulation View
-          Container(
-            height: 260,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AVRColors.forestGreenSurface,
-                  AVRColors.sageSurface,
-                ],
-              ),
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Simulated route lines
-                CustomPaint(
-                  size: const Size(double.infinity, 260),
-                  painter: _RoutePainter(),
-                ),
-                // Origin Pin (Branch)
-                Positioned(
-                  left: 40,
-                  top: 70,
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator(color: AVRColors.forestGreen))
+          : _error != null
+              ? Center(
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(
-                          color: AVRColors.forestGreen,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.storefront, color: Colors.white, size: 20),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(ref.tr('nursery_branch'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                      Text(_error!, textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      ElevatedButton(onPressed: _loadTracking, child: const Text('Retry')),
                     ],
                   ),
-                ),
-                // Agent Pin (Moving position)
-                Positioned(
-                  left: 170,
-                  top: 110,
+                )
+              : SingleChildScrollView(
                   child: Column(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(10),
+                        height: 220,
+                        width: double.infinity,
                         decoration: BoxDecoration(
-                          color: AVRColors.terracotta,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: AVRColors.terracotta.withValues(alpha: 0.4),
-                              blurRadius: 12,
-                              spreadRadius: 4,
-                            ),
-                          ],
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [AVRColors.forestGreenSurface, AVRColors.sageSurface],
+                          ),
                         ),
-                        child: const Icon(Icons.two_wheeler, color: Colors.white, size: 24),
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4)),
-                        child: Text(ref.tr('agent_en_route'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                      ),
-                    ],
-                  ),
-                ),
-                // Destination Pin (Customer)
-                Positioned(
-                  right: 40,
-                  bottom: 60,
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(
-                          color: AVRColors.success,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.home, color: Colors.white, size: 20),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(ref.tr('customer_home'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Realtime ETA & Agent Details Card
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8)],
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        child: Stack(
+                          alignment: Alignment.center,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(ref.tr('estimated_arrival'), style: TextStyle(color: Colors.grey, fontSize: 12)),
-                                const SizedBox(height: 2),
-                                const Text(
-                                  '18 - 25 Minutes ⏱️',
-                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AVRColors.forestGreen),
-                                ),
-                              ],
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: AVRColors.forestGreenSurface,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                ref.tr('live_gps_sync'),
-                                style: TextStyle(color: AVRColors.forestGreen, fontWeight: FontWeight.bold, fontSize: 11),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Divider(height: 24),
-                        Row(
-                          children: [
-                            const CircleAvatar(
-                              backgroundColor: AVRColors.forestGreenSurface,
-                              child: Icon(Icons.person, color: AVRColors.forestGreen),
-                            ),
-                            const SizedBox(width: 12),
-                            const Expanded(
+                            CustomPaint(size: const Size(double.infinity, 220), painter: _RoutePainter()),
+                            Positioned(
+                              left: 36,
+                              top: 64,
                               child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('Rajesh DeliveryRider', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                                  Text('+91 99000 00006 • Rating: 4.9 ★', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: const BoxDecoration(color: AVRColors.forestGreen, shape: BoxShape.circle),
+                                    child: const Icon(Icons.storefront, color: Colors.white, size: 20),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(ref.tr('nursery_branch'), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
                                 ],
                               ),
                             ),
-                            IconButton(
-                              icon: const Icon(Icons.phone, color: AVRColors.forestGreen),
-                              onPressed: () {},
+                            Positioned(
+                              left: stage >= 4 ? null : (stage >= 2 ? 170 : 90),
+                              right: stage >= 4 ? 46 : null,
+                              top: stage >= 4 ? 96 : 92,
+                              child: Column(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: AVRColors.terracotta,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(color: AVRColors.terracotta.withValues(alpha: 0.35), blurRadius: 12, spreadRadius: 3),
+                                      ],
+                                    ),
+                                    child: const Icon(Icons.local_shipping, color: Colors.white, size: 22),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4)),
+                                    child: Text(
+                                      deliveryStatus.toUpperCase().replaceAll('_', ' '),
+                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Positioned(
+                              right: 36,
+                              bottom: 48,
+                              child: Column(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: const BoxDecoration(color: AVRColors.success, shape: BoxShape.circle),
+                                    child: const Icon(Icons.home, color: Colors.white, size: 20),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(ref.tr('customer_home'), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                                ],
+                              ),
                             ),
                           ],
                         ),
-                      ],
-                    ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: Colors.grey.shade200),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Order Status: ${orderStatus.toUpperCase()}',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AVRColors.forestGreen),
+                                  ),
+                                  if (_liveLat != null && _liveLng != null) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Latest GPS: ${_liveLat!.toStringAsFixed(5)}, ${_liveLng!.toStringAsFixed(5)}',
+                                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                                    ),
+                                  ],
+                                  const Divider(height: 20),
+                                  Row(
+                                    children: [
+                                      const CircleAvatar(
+                                        backgroundColor: AVRColors.forestGreenSurface,
+                                        child: Icon(Icons.person, color: AVRColors.forestGreen),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              agentName.isEmpty ? 'Rider assignment pending' : agentName,
+                                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                            ),
+                                            Text(
+                                              agentPhone.isEmpty ? 'AVR Green Dispatch Team' : agentPhone,
+                                              style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (agentPhone.isNotEmpty)
+                                        IconButton(
+                                          style: IconButton.styleFrom(backgroundColor: AVRColors.forestGreenSurface),
+                                          icon: const Icon(Icons.phone, color: AVRColors.forestGreen),
+                                          onPressed: () => launchUrl(Uri.parse('tel:${agentPhone.replaceAll(' ', '')}')),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            const Text('Delivery Milestones', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: Colors.grey.shade200),
+                              ),
+                              child: Column(
+                                children: [
+                                  _buildMilestone('Order Confirmed', stage >= 1),
+                                  _buildMilestone('Packed & Quality Checked', stage >= 1),
+                                  _buildMilestone('Dispatched from Nursery', stage >= 2),
+                                  _buildMilestone('Out for Delivery', stage >= 3),
+                                  _buildMilestone('Delivered to Customer', stage >= 4, isLast: true),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-
-                  const SizedBox(height: 20),
-
-                  const Text('Delivery Milestones', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                  const SizedBox(height: 12),
-
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8)],
-                    ),
-                    child: Column(
-                      children: [
-                        _buildStepTile('Plants Packed at Greenhouse', '10:30 AM', true),
-                        _buildStepTile('Agent Picked Up & Dispatched', '11:15 AM', true),
-                        _buildStepTile('In Transit via Ring Road', 'Current Location', true, isActive: true),
-                        _buildStepTile('Doorstep Delivery & Confirmation', 'Estimated 11:45 AM', false),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+                ),
     );
   }
 
-  Widget _buildStepTile(String title, String time, bool isDone, {bool isActive = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Icon(
-            isDone ? Icons.check_circle : Icons.radio_button_unchecked,
-            size: 20,
-            color: isActive
-                ? AVRColors.terracotta
-                : isDone
-                    ? AVRColors.success
-                    : Colors.grey,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              title,
-              style: TextStyle(
-                fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-                color: isActive ? AVRColors.terracotta : AVRColors.textPrimary,
-                fontSize: 13,
-              ),
+  Widget _buildMilestone(String title, bool done, {bool isLast = false}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Column(
+          children: [
+            Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(color: done ? AVRColors.success : Colors.grey.shade300, shape: BoxShape.circle),
+              child: Icon(done ? Icons.check : Icons.circle, size: 11, color: Colors.white),
+            ),
+            if (!isLast) Container(width: 2, height: 28, color: done ? AVRColors.success : Colors.grey.shade300),
+          ],
+        ),
+        const SizedBox(width: 12),
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Text(
+            title,
+            style: TextStyle(
+              fontWeight: done ? FontWeight.bold : FontWeight.normal,
+              color: done ? AVRColors.textPrimary : Colors.grey.shade600,
             ),
           ),
-          Text(time, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -256,14 +343,14 @@ class _RoutePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AVRColors.forestGreen.withValues(alpha: 0.4)
+      ..color = AVRColors.forestGreen.withValues(alpha: 0.35)
       ..strokeWidth = 3
-      ..style = PaintingStyle.stroke;
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
 
-    final path = Path();
-    path.moveTo(60, 80);
-    path.quadraticBezierTo(size.width * 0.4, 50, 190, 120);
-    path.quadraticBezierTo(size.width * 0.7, 180, size.width - 60, size.height - 70);
+    final path = Path()
+      ..moveTo(60, 86)
+      ..quadraticBezierTo(size.width * 0.48, 175, size.width - 60, size.height - 72);
 
     canvas.drawPath(path, paint);
   }

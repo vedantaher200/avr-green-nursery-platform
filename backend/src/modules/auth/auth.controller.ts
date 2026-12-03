@@ -7,6 +7,10 @@ import type {
   RegisterDtoType,
   RefreshTokenDtoType,
   VerifyOtpDtoType,
+  ForgotPasswordDtoType,
+  ResetPasswordDtoType,
+  ChangePasswordDtoType,
+  UpdateProfileDtoType,
 } from './auth.dto';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -70,10 +74,51 @@ export const authController = {
    * Body: { refreshToken: string }
    */
   logout: asyncHandler(async (req: Request, res: Response) => {
-    const { refreshToken } = req.body;
+    const refreshToken = req.body?.refreshToken as string | undefined;
     const { userId, jti } = req.user!;
     await authService.logout(userId, refreshToken, jti);
     res.status(200).json(successResponse(null, 'Logged out successfully'));
+  }),
+
+  /**
+   * GET /api/v1/auth/me
+   * Header: Authorization Bearer <accessToken>
+   */
+  me: asyncHandler(async (req: Request, res: Response) => {
+    const profile = await authService.getProfile(req.user!.userId);
+    res.status(200).json(successResponse(profile, 'Authenticated user context'));
+  }),
+
+  /**
+   * PATCH /api/v1/auth/profile
+   */
+  updateProfile: asyncHandler(async (req: Request, res: Response) => {
+    const profile = await authService.updateProfile(req.user!.userId, req.body as UpdateProfileDtoType);
+    res.status(200).json(successResponse(profile, 'Profile updated successfully'));
+  }),
+
+  /**
+   * POST /api/v1/auth/forgot-password
+   */
+  forgotPassword: asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.forgotPassword(req.body as ForgotPasswordDtoType);
+    res.status(200).json(successResponse(result, result.message));
+  }),
+
+  /**
+   * POST /api/v1/auth/reset-password
+   */
+  resetPassword: asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.resetPassword(req.body as ResetPasswordDtoType);
+    res.status(200).json(successResponse(result, 'Password reset successfully'));
+  }),
+
+  /**
+   * POST /api/v1/auth/change-password
+   */
+  changePassword: asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.changePassword(req.user!.userId, req.body as ChangePasswordDtoType);
+    res.status(200).json(successResponse(result, 'Password changed successfully'));
   }),
 
   /**
@@ -101,16 +146,5 @@ export const authController = {
       return;
     }
     res.status(200).json(successResponse({ verified: true }, 'Phone verified'));
-  }),
-
-  /**
-   * GET /api/v1/auth/me
-   * Header: Authorization Bearer <accessToken>
-   */
-  me: asyncHandler(async (req: Request, res: Response) => {
-    const { userId, roleName, tenantId } = req.user!;
-    res.status(200).json(
-      successResponse({ userId, roleName, tenantId }, 'Authenticated user context')
-    );
   }),
 };

@@ -7,17 +7,12 @@ import '../models/owner_inventory_models.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 final ownerInventoryOverviewProvider = FutureProvider<OwnerDashboardOverview>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
-
-  try {
-    final response = await apiClient.dio.get('/inventory/owner/overview');
-    if (response.data != null && response.data['data'] != null) {
-      return OwnerDashboardOverview.fromJson(response.data['data'] as Map<String, dynamic>);
-    }
-  } catch (err) {
-    // Graceful fallback to verified authentic supply data
+  final response = await apiClient.dio.get('/inventory/owner/overview');
+  final data = response.data?['data'];
+  if (response.statusCode == 200 && data is Map<String, dynamic>) {
+    return OwnerDashboardOverview.fromJson(data);
   }
-
-  return _getFallbackOverview();
+  throw StateError('Unable to load owner inventory overview');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -25,19 +20,14 @@ final ownerInventoryOverviewProvider = FutureProvider<OwnerDashboardOverview>((r
 // ─────────────────────────────────────────────────────────────────────────────
 final marketplaceAnnouncementsProvider = FutureProvider<List<NurseryAnnouncementModel>>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
-
-  try {
-    final response = await apiClient.dio.get('/marketplace/announcements');
-    if (response.data != null && response.data['data'] is List) {
-      return (response.data['data'] as List)
-          .map((item) => NurseryAnnouncementModel.fromJson(item as Map<String, dynamic>))
-          .toList();
-    }
-  } catch (err) {
-    // Fallback to regional announcements
+  final response = await apiClient.dio.get('/marketplace/announcements');
+  final data = response.data?['data'];
+  if (response.statusCode == 200 && data is List) {
+    return data
+        .map((item) => NurseryAnnouncementModel.fromJson(item as Map<String, dynamic>))
+        .toList();
   }
-
-  return _getFallbackAnnouncements();
+  throw StateError('Unable to load nursery announcements');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -182,25 +172,10 @@ class OwnerInventoryController extends StateNotifier<AsyncValue<void>> {
         _ref.invalidate(ownerInventoryOverviewProvider);
         return PreBookingModel.fromJson(response.data['data'] as Map<String, dynamic>);
       }
+      return null;
     } catch (err) {
-      // Local fallback simulation for test resilience
-      return PreBookingModel(
-        id: 'mock-booking-${DateTime.now().millisecondsSinceEpoch}',
-        bookingNumber: 'PRE-AVR-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-        farmerName: farmerName,
-        farmerPhone: farmerPhone,
-        unit: unit,
-        quantity: quantity,
-        totalPlants: unit == 'tray' ? quantity * 104 : quantity,
-        unitPrice: unit == 'tray' ? 260.0 : 2.50,
-        totalAmount: unit == 'tray' ? quantity * 260.0 : quantity * 2.50,
-        advanceAmount: (unit == 'tray' ? quantity * 260.0 : quantity * 2.50) * 0.20,
-        expectedReadyDate: '10 Oct 2026',
-        status: 'pending',
-        notes: notes,
-      );
+      return null;
     }
-    return null;
   }
 }
 
@@ -208,212 +183,3 @@ final ownerInventoryControllerProvider =
     StateNotifierProvider<OwnerInventoryController, AsyncValue<void>>((ref) {
   return OwnerInventoryController(ref);
 });
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Fallback Data
-// ─────────────────────────────────────────────────────────────────────────────
-OwnerDashboardOverview _getFallbackOverview() {
-  return const OwnerDashboardOverview(
-    totalReadyStock: 25480,
-    totalReservedStock: 1200,
-    totalPrebookedQuantity: 18500,
-    totalFutureProduction: 180000,
-    expectedProductionDate: '04 Oct 2026',
-    pendingPrebookingsCount: 3,
-    activeAnnouncementsCount: 2,
-    products: [
-      OwnerProductModel(
-        id: '88888888-8888-8888-8888-888888888801',
-        tenantId: '33333333-3333-3333-3333-333333333333',
-        sku: 'TOM-ABH-104',
-        commonName: 'Hybrid Tomato (Tamatar)',
-        crop: 'Tomato',
-        variety: 'Abhinav F1 Hybrid',
-        price: 260.0,
-        plantPrice: 2.50,
-        trayPrice: 260.0,
-        bulkPrice: 2.10,
-        trayCapacity: 104,
-        readyStock: 20000,
-        reservedStock: 1000,
-        futureStock: 50000,
-        expectedReadyDate: '10 Oct 2026',
-        minOrderQty: 1,
-        stockState: 'ready_now',
-        isPrebookable: true,
-      ),
-      OwnerProductModel(
-        id: '88888888-8888-8888-8888-888888888805',
-        tenantId: '33333333-3333-3333-3333-333333333333',
-        sku: 'CHIL-BAL-104',
-        commonName: 'Green Chilli (Hari Mirch)',
-        crop: 'Chilli',
-        variety: 'Balram F1 Mirchi',
-        price: 230.0,
-        plantPrice: 2.20,
-        trayPrice: 230.0,
-        bulkPrice: 1.85,
-        trayCapacity: 104,
-        readyStock: 15000,
-        reservedStock: 500,
-        futureStock: 45000,
-        expectedReadyDate: '15 Oct 2026',
-        minOrderQty: 1,
-        stockState: 'ready_now',
-        isPrebookable: true,
-      ),
-      OwnerProductModel(
-        id: '88888888-8888-8888-8888-888888888807',
-        tenantId: '33333333-3333-3333-3333-333333333333',
-        sku: 'CAP-IND-104',
-        commonName: 'Shimla Mirchi / Capsicum',
-        crop: 'Capsicum',
-        variety: 'Indra Green Polyhouse',
-        price: 310.0,
-        plantPrice: 3.00,
-        trayPrice: 310.0,
-        bulkPrice: 2.50,
-        trayCapacity: 104,
-        readyStock: 0,
-        reservedStock: 0,
-        futureStock: 35000,
-        expectedReadyDate: '18 Oct 2026',
-        minOrderQty: 1,
-        stockState: 'prebook_available',
-        isPrebookable: true,
-      ),
-      OwnerProductModel(
-        id: '88888888-8888-8888-8888-888888888812',
-        tenantId: '33333333-3333-3333-3333-333333333333',
-        sku: 'FLW-MAR-104',
-        commonName: 'Marigold Plant (Genda / Zendu)',
-        crop: 'Marigold',
-        variety: 'Calcutta Orange Giant',
-        price: 190.0,
-        plantPrice: 1.80,
-        trayPrice: 190.0,
-        bulkPrice: 1.50,
-        trayCapacity: 104,
-        readyStock: 1000,
-        reservedStock: 100,
-        futureStock: 5000,
-        expectedReadyDate: '20 Oct 2026',
-        minOrderQty: 1,
-        stockState: 'limited_stock',
-        isPrebookable: true,
-      ),
-    ],
-    recentPrebookings: [
-      PreBookingModel(
-        id: 'pre-001',
-        bookingNumber: 'PRE-AVR-849201',
-        farmerName: 'Ramesh Patil',
-        farmerPhone: '+91 9822012345',
-        farmerLocation: 'Yeola, Nashik',
-        unit: 'tray',
-        quantity: 50,
-        totalPlants: 5200,
-        unitPrice: 260.0,
-        totalAmount: 13000.0,
-        advanceAmount: 2600.0,
-        expectedReadyDate: '10 Oct 2026',
-        status: 'pending',
-        commonName: 'Hybrid Tomato (Tamatar)',
-        crop: 'Tomato',
-        variety: 'Abhinav F1',
-        nurseryName: 'AVR Green Yeola Central Facility',
-      ),
-      PreBookingModel(
-        id: 'pre-002',
-        bookingNumber: 'PRE-AVR-849202',
-        farmerName: 'Suresh Shinde',
-        farmerPhone: '+91 9822099999',
-        farmerLocation: 'Niphad, Nashik',
-        unit: 'tray',
-        quantity: 30,
-        totalPlants: 3120,
-        unitPrice: 310.0,
-        totalAmount: 9300.0,
-        advanceAmount: 1860.0,
-        expectedReadyDate: '18 Oct 2026',
-        status: 'confirmed',
-        commonName: 'Shimla Mirchi / Capsicum',
-        crop: 'Capsicum',
-        variety: 'Indra Green',
-        nurseryName: 'AVR Green Yeola Central Facility',
-      ),
-    ],
-    announcements: [
-      NurseryAnnouncementModel(
-        id: 'ann-001',
-        nurseryName: 'AVR Green Yeola Central Facility',
-        title: 'Tomato Hybrid Production Batch Announcement',
-        content: 'Tomato Hybrid — 20,000 plants ready for field dispatch. Next production batch of 50,000 plants expected in 10 days.',
-        crop: 'Tomato',
-        variety: 'Abhinav Hybrid',
-        readyQuantity: 20000,
-        futureQuantity: 50000,
-        expectedDays: 10,
-        unit: 'plants',
-        publishedAt: '24 Sep 2026',
-      ),
-      NurseryAnnouncementModel(
-        id: 'ann-002',
-        nurseryName: 'AVR Green Yeola Central Facility',
-        title: 'Marigold Diwali Flowering Batch Ready',
-        content: 'Marigold — 1,000 trays ready now. Next production batch: 5,000 trays in 20 days.',
-        crop: 'Marigold',
-        variety: 'Calcutta Orange',
-        readyQuantity: 1000,
-        futureQuantity: 5000,
-        expectedDays: 20,
-        unit: 'trays',
-        publishedAt: '24 Sep 2026',
-      ),
-    ],
-  );
-}
-
-List<NurseryAnnouncementModel> _getFallbackAnnouncements() {
-  return [
-    const NurseryAnnouncementModel(
-      id: 'ann-001',
-      nurseryName: 'AVR Green Yeola Central Facility',
-      title: 'Tomato Hybrid Production Batch Announcement',
-      content: 'Tomato Hybrid — 20,000 plants ready. Next batch of 50,000 plants expected in 10 days.',
-      crop: 'Tomato',
-      variety: 'Abhinav Hybrid',
-      readyQuantity: 20000,
-      futureQuantity: 50000,
-      expectedDays: 10,
-      unit: 'plants',
-      publishedAt: '24 Sep 2026',
-    ),
-    const NurseryAnnouncementModel(
-      id: 'ann-002',
-      nurseryName: 'AVR Green Yeola Central Facility',
-      title: 'Marigold Diwali Flowering Batch Ready',
-      content: 'Marigold — 1,000 trays ready. Next production batch: 5,000 trays in 20 days.',
-      crop: 'Marigold',
-      variety: 'Calcutta Orange',
-      readyQuantity: 1000,
-      futureQuantity: 5000,
-      expectedDays: 20,
-      unit: 'trays',
-      publishedAt: '24 Sep 2026',
-    ),
-    const NurseryAnnouncementModel(
-      id: 'ann-003',
-      nurseryName: 'Sai Krupa Seedling Farm',
-      title: 'Balram F1 Green Chilli Acclimatized Batch',
-      content: 'Balram F1 Green Chilli — 15,000 hardened seedlings ready now. Next batch of 30,000 in 14 days.',
-      crop: 'Chilli',
-      variety: 'Balram F1',
-      readyQuantity: 15000,
-      futureQuantity: 30000,
-      expectedDays: 14,
-      unit: 'plants',
-      publishedAt: '24 Sep 2026',
-    ),
-  ];
-}

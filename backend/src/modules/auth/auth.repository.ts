@@ -182,4 +182,66 @@ export const authRepository = {
       [passwordHash, userId]
     );
   },
+
+  async createCustomerProfile(tenantId: string, userId: string): Promise<void> {
+    await pool.query(
+      `INSERT INTO customers (id, tenant_id, user_id)
+       VALUES (uuid_generate_v4(), $1, $2)
+       ON CONFLICT (user_id) DO NOTHING`,
+      [tenantId, userId]
+    );
+  },
+
+  async createDefaultNurseryAndLocation(tenantId: string, nurseryName: string, phone: string): Promise<void> {
+    const nurseryRes = await pool.query<{ id: string }>(
+      `INSERT INTO nurseries (id, tenant_id, name, code)
+       VALUES (uuid_generate_v4(), $1, $2, $3)
+       RETURNING id`,
+      [tenantId, nurseryName, `NUR-${Date.now().toString().slice(-4)}`]
+    );
+    await pool.query(
+      `INSERT INTO locations (id, tenant_id, nursery_id, type, name, contact_phone, is_published)
+       VALUES (uuid_generate_v4(), $1, $2, 'branch', $3, $4, TRUE)`,
+      [tenantId, nurseryRes.rows[0].id, `${nurseryName} - Main Branch`, phone]
+    );
+  },
+
+  async createPasswordResetToken(userId: string, tokenHash: string, expiresAt: Date): Promise<void> {
+    await pool.query(
+      `INSERT INTO password_resets (user_id, token_hash, expires_at)
+       VALUES ($1, $2, $3)`,
+      [userId, tokenHash, expiresAt]
+    );
+  },
+
+  async findValidPasswordReset(tokenHash: string): Promise<{ id: string; user_id: string } | null> {
+    const result = await pool.query<{ id: string; user_id: string }>(
+      `SELECT id, user_id FROM password_resets
+       WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
+       ORDER BY created_at DESC LIMIT 1`,
+      [tokenHash]
+    );
+    return result.rows[0] ?? null;
+  },
+
+  async markPasswordResetUsed(resetId: string): Promise<void> {
+    await pool.query(
+      `UPDATE password_resets SET used_at = NOW() WHERE id = $1`,
+      [resetId]
+    );
+  },
+
+  async updateProfile(userId: string, data: { firstName?: string; lastName?: string; phone?: string }): Promise<UserRow | null> {
+    const result = await pool.query<UserRow>(
+      `UPDATE users SET
+         first_name = COALESCE($1, first_name),
+         last_name = COALESCE($2, last_name),
+         phone = COALESCE($3, phone),
+         updated_at = NOW()
+       WHERE id = $4 AND deleted_at IS NULL
+       RETURNING *`,
+      [data.firstName ?? null, data.lastName ?? null, data.phone ?? null, userId]
+    );
+    return result.rows[0] ?? null;
+  },
 };

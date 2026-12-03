@@ -8,7 +8,7 @@
     "start": "node dist/server.js",
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "seed": "ts-node src/db/seedRunner.ts",
-    "test": "ts-node tests/tenant_isolation.test.ts && ts-node tests/offers_and_invoices.test.ts"
+    "test": "ts-node tests/tenant_isolation.test.ts && ts-node tests/offers_and_invoices.test.ts && ts-node tests/e2e_workflows.test.ts"
   },
   "dependencies": {
     "@socket.io/redis-adapter": "^8.3.0",

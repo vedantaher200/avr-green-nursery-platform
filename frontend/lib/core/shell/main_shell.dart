@@ -43,7 +43,7 @@ class _MobileShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(authStateProvider).role ?? 'customer';
     final language = ref.watch(appLanguageProvider);
-    final navItems = _getNavItemsForRole(role, language);
+    final navItems = _getDesktopNavItemsForRole(role, language);
     final location = GoRouterState.of(context).matchedLocation;
     final currentIndex = _getCurrentIndex(location, navItems);
 
@@ -99,6 +99,8 @@ class _MobileShell extends ConsumerWidget {
                           const SizedBox(height: 2),
                           Text(
                             item.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: AVRTextStyles.labelSmall.copyWith(
                               color: isSelected
                                   ? AVRColors.forestGreen
@@ -131,7 +133,7 @@ class _DesktopShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(authStateProvider).role ?? 'customer';
     final language = ref.watch(appLanguageProvider);
-    final navItems = _getNavItemsForRole(role, language);
+    final navItems = _getDesktopNavItemsForRole(role, language);
     final location = GoRouterState.of(context).matchedLocation;
     final currentIndex = _getCurrentIndex(location, navItems);
     final size = MediaQuery.of(context).size;
@@ -324,16 +326,6 @@ List<_NavItem> _getNavItemsForRole(String role, AppLanguage lang) {
             activeIcon: Icons.dashboard_rounded,
             route: '/dashboard'),
         _NavItem(
-            label: AppStrings.get('nav_catalog', lang),
-            icon: Icons.eco_outlined,
-            activeIcon: Icons.eco_rounded,
-            route: '/catalog'),
-        _NavItem(
-            label: AppStrings.get('nav_offers', lang),
-            icon: Icons.campaign_outlined,
-            activeIcon: Icons.campaign_rounded,
-            route: '/owner/offers'),
-        _NavItem(
             label: AppStrings.get('nav_stock', lang),
             icon: Icons.inventory_2_outlined,
             activeIcon: Icons.inventory_2_rounded,
@@ -348,11 +340,11 @@ List<_NavItem> _getNavItemsForRole(String role, AppLanguage lang) {
             icon: Icons.bar_chart_outlined,
             activeIcon: Icons.bar_chart_rounded,
             route: '/reports'),
-        _NavItem(
-            label: AppStrings.get('nav_profile', lang),
-            icon: Icons.business_outlined,
-            activeIcon: Icons.business_rounded,
-            route: '/owner/profile'),
+        const _NavItem(
+            label: 'Settings',
+            icon: Icons.settings_outlined,
+            activeIcon: Icons.settings,
+            route: '/settings'),
       ];
     case 'staff':
       return [
@@ -422,4 +414,117 @@ int _getCurrentIndex(String location, List<_NavItem> items) {
     if (location.startsWith(items[i].route)) return i;
   }
   return 0;
+}
+
+List<_NavItem> _getDesktopNavItemsForRole(String role, AppLanguage lang) {
+  if (role == 'owner' || role == 'manager') {
+    return [
+      _NavItem(
+          label: AppStrings.get('nav_home', lang),
+          icon: Icons.dashboard_outlined,
+          activeIcon: Icons.dashboard_rounded,
+          route: '/dashboard'),
+      const _NavItem(
+          label: 'Manage Plants',
+          icon: Icons.local_florist_outlined,
+          activeIcon: Icons.local_florist,
+          route: '/manage-plants'),
+      _NavItem(
+          label: AppStrings.get('nav_catalog', lang),
+          icon: Icons.eco_outlined,
+          activeIcon: Icons.eco_rounded,
+          route: '/catalog'),
+      _NavItem(
+          label: AppStrings.get('nav_stock', lang),
+          icon: Icons.inventory_2_outlined,
+          activeIcon: Icons.inventory_2_rounded,
+          route: '/inventory'),
+      const _NavItem(
+          label: 'Suppliers & POs',
+          icon: Icons.store_outlined,
+          activeIcon: Icons.store,
+          route: '/suppliers'),
+      const _NavItem(
+          label: 'Customers',
+          icon: Icons.people_outline,
+          activeIcon: Icons.people,
+          route: '/customers'),
+      _NavItem(
+          label: AppStrings.get('nav_orders', lang),
+          icon: Icons.receipt_long_outlined,
+          activeIcon: Icons.receipt_long_rounded,
+          route: '/orders'),
+      const _NavItem(
+          label: 'Billing & GST',
+          icon: Icons.payments_outlined,
+          activeIcon: Icons.payments,
+          route: '/billing'),
+      const _NavItem(
+          label: 'Deliveries',
+          icon: Icons.local_shipping_outlined,
+          activeIcon: Icons.local_shipping,
+          route: '/deliveries'),
+      const _NavItem(
+          label: 'Employees',
+          icon: Icons.badge_outlined,
+          activeIcon: Icons.badge,
+          route: '/employees'),
+      _NavItem(
+          label: AppStrings.get('nav_reports', lang),
+          icon: Icons.bar_chart_outlined,
+          activeIcon: Icons.bar_chart_rounded,
+          route: '/reports'),
+      _NavItem(
+          label: AppStrings.get('nav_offers', lang),
+          icon: Icons.campaign_outlined,
+          activeIcon: Icons.campaign_rounded,
+          route: '/owner/offers'),
+      const _NavItem(
+          label: 'Notifications',
+          icon: Icons.notifications_outlined,
+          activeIcon: Icons.notifications,
+          route: '/notifications'),
+      const _NavItem(
+          label: 'Settings',
+          icon: Icons.settings_outlined,
+          activeIcon: Icons.settings,
+          route: '/settings'),
+    ];
+  }
+  if (role == 'staff') {
+    return [
+      ..._getNavItemsForRole(role, lang),
+      const _NavItem(
+          label: 'Plants',
+          icon: Icons.local_florist_outlined,
+          activeIcon: Icons.local_florist,
+          route: '/manage-plants'),
+      const _NavItem(
+          label: 'Customers',
+          icon: Icons.people_outline,
+          activeIcon: Icons.people,
+          route: '/customers'),
+      const _NavItem(
+          label: 'Suppliers',
+          icon: Icons.store_outlined,
+          activeIcon: Icons.store,
+          route: '/suppliers'),
+      const _NavItem(
+          label: 'Billing',
+          icon: Icons.payments_outlined,
+          activeIcon: Icons.payments,
+          route: '/billing'),
+      const _NavItem(
+          label: 'Deliveries',
+          icon: Icons.local_shipping_outlined,
+          activeIcon: Icons.local_shipping,
+          route: '/deliveries'),
+      const _NavItem(
+          label: 'Notifications',
+          icon: Icons.notifications_outlined,
+          activeIcon: Icons.notifications,
+          route: '/notifications'),
+    ];
+  }
+  return _getNavItemsForRole(role, lang);
 }

@@ -14,8 +14,9 @@ import type { JwtPayload } from '../middlewares/auth.middleware';
 export function createSocketServer(httpServer: HttpServer): SocketServer {
   const io = new SocketServer(httpServer, {
     cors: {
-      origin: config.cors.origins,
+      origin: config.app.isDev ? true : config.cors.origins,
       methods: ['GET', 'POST'],
+      credentials: true,
     },
     path: '/socket.io',
     transports: ['websocket', 'polling'],

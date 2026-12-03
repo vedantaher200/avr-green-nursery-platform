@@ -45,10 +45,12 @@ export const RefreshTokenDto = z.object({
 export const ForgotPasswordDto = z.object({
   email: z.string().email().optional(),
   phone: z.string().optional(),
+}).refine((data) => data.email || data.phone, {
+  message: 'Either email or mobile number is required',
 });
 
 export const ResetPasswordDto = z.object({
-  token: z.string().min(1),
+  token: z.string().min(6),
   newPassword: z.string().min(6),
 });
 
@@ -62,9 +64,17 @@ export const ChangePasswordDto = z.object({
   newPassword: z.string().min(6),
 });
 
+export const UpdateProfileDto = z.object({
+  firstName: z.string().min(1).max(100).optional(),
+  lastName: z.string().max(100).optional(),
+  phone: z.string().regex(/^\+?[0-9\s-]{10,15}$/, 'Invalid phone number').optional(),
+});
+
 export type RegisterDtoType = z.infer<typeof RegisterDto>;
 export type LoginDtoType = z.infer<typeof LoginDto>;
 export type RefreshTokenDtoType = z.infer<typeof RefreshTokenDto>;
 export type ForgotPasswordDtoType = z.infer<typeof ForgotPasswordDto>;
 export type ResetPasswordDtoType = z.infer<typeof ResetPasswordDto>;
 export type VerifyOtpDtoType = z.infer<typeof VerifyOtpDto>;
+export type ChangePasswordDtoType = z.infer<typeof ChangePasswordDto>;
+export type UpdateProfileDtoType = z.infer<typeof UpdateProfileDto>;

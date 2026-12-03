@@ -128,8 +128,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _loginOwner();
     } else if (type == 'driver') {
       setState(() => _selectedRoleIndex = 1);
-      _ownerEmailCtrl.text = 'driver@gmail.com';
-      _ownerPasswordCtrl.text = 'Admin@123456';
+      _ownerEmailCtrl.text = 'driver@avrlogistics.com';
+      _ownerPasswordCtrl.text = '123456';
       _loginOwner();
     }
   }
@@ -545,14 +545,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Text(AppStrings.get('create_farmer_account', language), style: const TextStyle(color: AVRColors.forestGreen, fontWeight: FontWeight.bold, fontSize: 12)),
               ),
               TextButton(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('PIN Recovery: Optional SMS recovery is available if configured.'),
-                      backgroundColor: AVRColors.forestGreen,
-                    ),
-                  );
-                },
+                onPressed: () => context.go('/forgot-password'),
                 style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
                 child: Text(AppStrings.get('forgot_pin', language), style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
               ),
@@ -660,14 +653,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Password Reset: Please contact your SaaS administrator or support.'),
-                    backgroundColor: AVRColors.terracotta,
-                  ),
-                );
-              },
+              onPressed: () => context.go('/forgot-password'),
               style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
               child: Text(AppStrings.get('forgot_password', language), style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
             ),

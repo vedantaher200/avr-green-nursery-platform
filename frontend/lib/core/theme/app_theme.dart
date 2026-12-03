@@ -38,6 +38,7 @@ class AVRColors {
   static const Color success = Color(0xFF3C9A5F);
   static const Color warning = Color(0xFFD98E27);
   static const Color error = Color(0xFFB84C3C);
+  static const Color danger = error;
   static const Color info = Color(0xFF2980B9);
 
   // Golden Accent — Promotional & High-Trust Ratings

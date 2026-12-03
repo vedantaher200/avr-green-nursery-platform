@@ -2,6 +2,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/widgets/language_selector_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_product_image.dart';
 import '../../data/models/owner_inventory_models.dart';
@@ -60,6 +61,11 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> with SingleTi
         elevation: 0,
         actions: [
           const LanguageSelectorButton(),
+          IconButton(
+            icon: const Icon(Icons.local_shipping_outlined, color: AVRColors.forestGreen),
+            tooltip: 'Suppliers, POs & Transfers',
+            onPressed: () => context.push('/suppliers'),
+          ),
           IconButton(
             icon: const Icon(Icons.campaign_outlined, color: AVRColors.forestGreen),
             tooltip: ref.tr('publish_announcement_tooltip'),

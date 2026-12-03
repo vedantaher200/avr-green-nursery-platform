@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/widgets/language_selector_dialog.dart';
@@ -28,8 +29,92 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   void initState() {
     super.initState();
     final auth = ref.read(authStateProvider);
-    _nameController = TextEditingController(text: auth.firstName ?? 'Kisan Farmer');
-    _phoneController = TextEditingController(text: '9900000005');
+    _nameController = TextEditingController(text: auth.firstName ?? '');
+    _phoneController = TextEditingController(text: auth.phone ?? '');
+  }
+
+  Future<void> _saveProfile() async {
+    try {
+      final parts = _nameController.text.trim().split(RegExp(r'\s+'));
+      final first = parts.isNotEmpty ? parts.first : '';
+      final last = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+      await ref.read(authStateProvider.notifier).updateProfile(
+            firstName: first,
+            lastName: last,
+            phone: _phoneController.text.trim(),
+          );
+      if (!mounted) return;
+      setState(() => _isEditing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile details updated successfully'), backgroundColor: AVRColors.forestGreen),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to update profile: $e'), backgroundColor: AVRColors.danger),
+        );
+      }
+    }
+  }
+
+  Future<void> _showChangePasswordDialog() async {
+    final formKey = GlobalKey<FormState>();
+    final curCtrl = TextEditingController();
+    final newCtrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Change Password / PIN'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: curCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Current PIN / Password *'),
+                validator: (v) => (v?.isEmpty ?? true) ? 'Required' : null,
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: newCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'New PIN / Password (min 6 chars) *'),
+                validator: (v) => (v?.trim().length ?? 0) < 6 ? 'Minimum 6 characters' : null,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
+            },
+            child: const Text('Update'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      try {
+        await ref.read(authStateProvider.notifier).changePassword(curCtrl.text.trim(), newCtrl.text.trim());
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Password / PIN updated successfully'), backgroundColor: AVRColors.forestGreen),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed: $e'), backgroundColor: AVRColors.danger),
+          );
+        }
+      }
+    }
+    curCtrl.dispose();
+    newCtrl.dispose();
   }
 
   @override
@@ -58,11 +143,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             icon: Icon(_isEditing ? Icons.check_circle : Icons.edit_note_rounded, color: AVRColors.forestGreen, size: 24),
             tooltip: _isEditing ? 'Save Profile' : 'Edit Profile',
             onPressed: () {
-              setState(() => _isEditing = !_isEditing);
-              if (!_isEditing) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Profile details updated successfully')),
-                );
+              if (_isEditing) {
+                _saveProfile();
+              } else {
+                setState(() => _isEditing = true);
               }
             },
           ),
@@ -227,15 +311,27 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   const Divider(height: 1),
                   ListTile(
+                    leading: const Icon(Icons.notifications_outlined, color: AVRColors.forestGreen),
+                    title: const Text('Notifications & Alerts', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                    subtitle: const Text('Order and payment notifications', style: TextStyle(fontSize: 11.5)),
+                    trailing: const Icon(Icons.chevron_right, size: 20),
+                    onTap: () => context.push('/notifications'),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.lock_reset_outlined, color: AVRColors.forestGreen),
+                    title: const Text('Change PIN / Password', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                    subtitle: const Text('Update account security credentials', style: TextStyle(fontSize: 11.5)),
+                    trailing: const Icon(Icons.chevron_right, size: 20),
+                    onTap: _showChangePasswordDialog,
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
                     leading: const Icon(Icons.support_agent_rounded, color: AVRColors.forestGreen),
                     title: Text(AppStrings.get('nursery_tech_support', language), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                     subtitle: Text(AppStrings.get('nursery_support_sub', language), style: const TextStyle(fontSize: 11.5)),
                     trailing: const Icon(Icons.open_in_new, size: 18),
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Connecting to AVR Green Agronomy Helpline...')),
-                      );
-                    },
+                    onTap: () => launchUrl(Uri.parse('tel:+919900000002')),
                   ),
                 ],
               ),

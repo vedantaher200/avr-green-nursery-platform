@@ -35,22 +35,23 @@ router.get(
         n.tenant_id,
         n.name,
         n.code,
-        true AS is_verified,
-        true AS delivery_available,
-        true AS pickup_available,
-        4.8 AS rating,
-        326 AS review_count,
-        4.9 AS rating_plant_quality,
-        4.7 AS rating_delivery,
-        4.8 AS rating_service,
-        4.8 AS rating_packaging,
-        4.7 AS rating_value,
-        185 AS successful_orders_count,
-        NOW() AS last_active_at,
-        'assets/images/nursery_hero_banner.jpg' AS image_url,
-        '07:00 AM' AS opening_time,
-        '07:00 PM' AS closing_time,
-        true AS is_open,
+        COALESCE(n.is_verified, true) AS is_verified,
+        COALESCE(n.delivery_available, true) AS delivery_available,
+        COALESCE(n.pickup_available, true) AS pickup_available,
+        COALESCE(n.rating, 4.8) AS rating,
+        COALESCE(n.review_count, 0) AS review_count,
+        COALESCE(n.rating_plant_quality, 4.8) AS rating_plant_quality,
+        COALESCE(n.rating_delivery, 4.7) AS rating_delivery,
+        COALESCE(n.rating_service, 4.8) AS rating_service,
+        COALESCE(n.rating_packaging, 4.8) AS rating_packaging,
+        COALESCE(n.rating_value, 4.7) AS rating_value,
+        COALESCE(n.successful_orders_count, 0) AS successful_orders_count,
+        COALESCE(n.last_active_at, n.updated_at, NOW()) AS last_active_at,
+        COALESCE(n.image_url, 'assets/images/nursery_hero_banner.jpg') AS image_url,
+        COALESCE(n.opening_time, '07:00 AM') AS opening_time,
+        COALESCE(n.closing_time, '07:00 PM') AS closing_time,
+        COALESCE(n.is_open, true) AS is_open,
+        l.id AS location_id,
         l.name AS location_name,
         l.address,
         l.geo_lat,
@@ -60,7 +61,7 @@ router.get(
         ARRAY_REMOVE(ARRAY_AGG(DISTINCT p.crop), NULL) AS available_crops
       FROM nurseries n
       JOIN tenants t ON t.id = n.tenant_id AND t.status = 'active'
-      LEFT JOIN locations l ON l.nursery_id = n.id
+      LEFT JOIN locations l ON l.nursery_id = n.id AND COALESCE(l.is_published, true) = true
       LEFT JOIN products p ON p.tenant_id = n.tenant_id AND p.deleted_at IS NULL AND p.status = 'active'
       WHERE 1=1
     `;
@@ -73,7 +74,12 @@ router.get(
 
     query += `
       GROUP BY n.id, n.tenant_id, n.name, n.code,
-               l.name, l.address, l.geo_lat, l.geo_lng, l.contact_phone
+               n.is_verified, n.delivery_available, n.pickup_available,
+               n.rating, n.review_count, n.rating_plant_quality, n.rating_delivery,
+               n.rating_service, n.rating_packaging, n.rating_value,
+               n.successful_orders_count, n.last_active_at, n.image_url,
+               n.opening_time, n.closing_time, n.is_open,
+               l.id, l.name, l.address, l.geo_lat, l.geo_lng, l.contact_phone
       ORDER BY n.name ASC
     `;
 
@@ -169,6 +175,7 @@ router.get(
         openingTime: row.opening_time ?? '07:00 AM',
         closingTime: row.closing_time ?? '07:00 PM',
         isOpen: row.is_open ?? true,
+        locationId: row.location_id,
         locationName: row.location_name,
         address: row.address,
         street: row.address?.street ?? 'Highway Road',
@@ -235,7 +242,7 @@ router.get(
     const { id } = req.params;
 
     const nurseryRes = await pool.query(`
-      SELECT n.*, l.name AS location_name, l.address, l.geo_lat, l.geo_lng, l.contact_phone
+      SELECT n.*, l.id AS location_id, l.name AS location_name, l.address, l.geo_lat, l.geo_lng, l.contact_phone
       FROM nurseries n
       LEFT JOIN locations l ON l.nursery_id = n.id
       WHERE n.id = $1 OR n.tenant_id = $1
@@ -257,6 +264,7 @@ router.get(
     res.json(successResponse({
       id: n.id,
       tenantId: n.tenant_id,
+      locationId: n.location_id,
       name: n.name,
       code: n.code,
       isVerified: n.is_verified ?? true,
@@ -399,7 +407,28 @@ router.post(
       const bookingNumber = `PRE-AVR-${Date.now().toString().slice(-6)}`;
       const expectedReadyDate = p.expected_ready_date ?? new Date(Date.now() + 14 * 86400000);
 
-      // 3. Insert pre-booking (DOES NOT DEDUCT physical ready inventory)
+      // 3. Resolve customer_id (FK to customers.id, NOT users.id)
+      let customerId: string | null = null;
+      if (req.user?.userId) {
+        const custRes = await client.query(
+          `SELECT id FROM customers WHERE user_id = $1 LIMIT 1`,
+          [req.user.userId]
+        );
+        if (custRes.rows[0]) {
+          customerId = custRes.rows[0].id;
+        } else {
+          const insCust = await client.query(
+            `INSERT INTO customers (id, tenant_id, user_id)
+             VALUES (uuid_generate_v4(), $1, $2)
+             ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id
+             RETURNING id`,
+            [p.tenant_id, req.user.userId]
+          );
+          customerId = insCust.rows[0]?.id ?? null;
+        }
+      }
+
+      // 4. Insert pre-booking (DOES NOT DEDUCT physical ready inventory)
       const bookingRes = await client.query(
         `INSERT INTO pre_bookings
            (tenant_id, product_id, customer_id, booking_number, farmer_name, farmer_phone,
@@ -410,7 +439,7 @@ router.post(
         [
           p.tenant_id,
           p.id,
-          req.user?.userId ?? null,
+          customerId,
           bookingNumber,
           b.farmerName,
           b.farmerPhone,
@@ -470,7 +499,7 @@ router.get(
 
     if (userId) {
       params.push(userId);
-      query += ` AND pb.customer_id = $${params.length}`;
+      query += ` AND (pb.customer_id IN (SELECT id FROM customers WHERE user_id = $${params.length}) OR pb.farmer_phone IN (SELECT phone FROM users WHERE id = $${params.length}))`;
     } else if (phone) {
       params.push(phone);
       query += ` AND pb.farmer_phone = $${params.length}`;

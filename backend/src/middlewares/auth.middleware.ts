@@ -3,7 +3,6 @@ import jwt from 'jsonwebtoken';
 import { config } from '../config';
 import { UnauthorizedError } from './error.middleware';
 import { redis, REDIS_KEYS } from '../config/redis';
-import { pool } from '../config/database';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Extend Express Request with authenticated context
@@ -52,11 +51,6 @@ export async function authenticate(
 
     req.user = payload;
     req.tenantId = payload.tenantId ?? undefined;
-
-    // Inject tenant context for RLS if tenant-scoped
-    if (payload.tenantId) {
-      await pool.query(`SET LOCAL app.current_tenant_id = '${payload.tenantId}'`);
-    }
 
     next();
   } catch (err) {

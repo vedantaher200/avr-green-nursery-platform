@@ -10,6 +10,10 @@ backend/node_modules/
 backend/dist/
 backend/logs/
 backend/coverage/
+backend/.npm-cache/
+backend/uploads/
+uploads/
+*.tsbuildinfo
 
 # Flutter/Dart generated files and build output
 frontend/.dart_tool/

@@ -121,6 +121,7 @@ async function runTests() {
       `SELECT id, discount_value, discount_type, min_quantity, min_order_value
        FROM nursery_offers
        WHERE tenant_id = $1 AND status = 'active' AND applicable_crop = 'Tomato'
+         AND start_date <= NOW() AND end_date >= NOW()
        LIMIT 1`,
       [tenantA]
     );

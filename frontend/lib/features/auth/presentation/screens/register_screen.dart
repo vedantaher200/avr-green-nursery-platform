@@ -19,7 +19,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _phoneController = TextEditingController();
   final _pinController = TextEditingController();
   final _confirmPinController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _businessNameController = TextEditingController();
 
+  bool _isOwnerSignup = false;
   bool _isLoading = false;
   bool _obscurePin = true;
 
@@ -29,6 +32,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     _phoneController.dispose();
     _pinController.dispose();
     _confirmPinController.dispose();
+    _emailController.dispose();
+    _businessNameController.dispose();
     super.dispose();
   }
 
@@ -39,7 +44,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     if (_pinController.text.trim() != _confirmPinController.text.trim()) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppStrings.get('val_pins_mismatch', language)),
+          content: Text(_isOwnerSignup ? 'Passwords do not match' : AppStrings.get('val_pins_mismatch', language)),
           backgroundColor: AVRColors.error,
         ),
       );
@@ -49,11 +54,25 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await ref.read(authStateProvider.notifier).registerFarmer(
-            phone: _phoneController.text.trim(),
-            pin: _pinController.text.trim(),
-            firstName: _nameController.text.trim().isNotEmpty ? _nameController.text.trim() : 'Farmer',
-          );
+      if (_isOwnerSignup) {
+        final nameParts = _nameController.text.trim().split(RegExp(r'\s+'));
+        final first = nameParts.isNotEmpty && nameParts.first.isNotEmpty ? nameParts.first : 'Owner';
+        final last = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : 'Nursery';
+        await ref.read(authStateProvider.notifier).registerOwner(
+              email: _emailController.text.trim(),
+              phone: _phoneController.text.trim(),
+              password: _pinController.text.trim(),
+              firstName: first,
+              lastName: last,
+              nurseryName: _businessNameController.text.trim(),
+            );
+      } else {
+        await ref.read(authStateProvider.notifier).registerFarmer(
+              phone: _phoneController.text.trim(),
+              pin: _pinController.text.trim(),
+              firstName: _nameController.text.trim().isNotEmpty ? _nameController.text.trim() : 'Farmer',
+            );
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -62,13 +81,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             backgroundColor: AVRColors.forestGreen,
           ),
         );
-        context.go('/storefront');
+        context.go(_isOwnerSignup ? '/dashboard' : '/storefront');
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppStrings.get('network_issue_msg', language)),
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
             backgroundColor: AVRColors.error,
           ),
         );
@@ -141,13 +160,69 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
+
+                    SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment<bool>(
+                          value: false,
+                          icon: Icon(Icons.agriculture_outlined, size: 18),
+                          label: Text('Farmer / Customer'),
+                        ),
+                        ButtonSegment<bool>(
+                          value: true,
+                          icon: Icon(Icons.storefront_outlined, size: 18),
+                          label: Text('Nursery Owner'),
+                        ),
+                      ],
+                      selected: {_isOwnerSignup},
+                      onSelectionChanged: (s) {
+                        setState(() {
+                          _isOwnerSignup = s.first;
+                          _pinController.clear();
+                          _confirmPinController.clear();
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 18),
+
+                    if (_isOwnerSignup) ...[
+                      TextFormField(
+                        controller: _businessNameController,
+                        decoration: InputDecoration(
+                          labelText: 'Nursery Business Name *',
+                          hintText: 'e.g. Sahyadri Polyhouse Nursery',
+                          prefixIcon: const Icon(Icons.business_outlined, color: AVRColors.forestGreen),
+                          filled: true,
+                          fillColor: Colors.white,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
+                        ),
+                        validator: (v) => _isOwnerSignup && (v?.trim().length ?? 0) < 2 ? 'Enter your nursery name' : null,
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: InputDecoration(
+                          labelText: 'Business Email *',
+                          hintText: 'owner@yournursery.com',
+                          prefixIcon: const Icon(Icons.email_outlined, color: AVRColors.forestGreen),
+                          filled: true,
+                          fillColor: Colors.white,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
+                        ),
+                        validator: (v) => _isOwnerSignup && (!(v?.contains('@') ?? false)) ? 'Enter a valid email' : null,
+                      ),
+                      const SizedBox(height: 14),
+                    ],
 
                     // Farmer Name
                     TextFormField(
                       controller: _nameController,
                       decoration: InputDecoration(
-                        labelText: AppStrings.get('full_name_label', language),
+                        labelText: _isOwnerSignup ? 'Owner Full Name *' : AppStrings.get('full_name_label', language),
                         hintText: AppStrings.get('full_name_hint', language),
                         prefixIcon: const Icon(Icons.person_outline, color: AVRColors.forestGreen),
                         filled: true,
@@ -155,6 +230,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
                       ),
+                      validator: (v) => _isOwnerSignup && (v?.trim().isEmpty ?? true) ? 'Full name is required' : null,
                     ),
                     const SizedBox(height: 14),
 
@@ -176,17 +252,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // 6-digit PIN
+                    // 6-digit PIN or Owner Password
                     TextFormField(
                       controller: _pinController,
-                      keyboardType: TextInputType.number,
-                      maxLength: 6,
+                      keyboardType: _isOwnerSignup ? TextInputType.text : TextInputType.number,
+                      maxLength: _isOwnerSignup ? 64 : 6,
                       obscureText: _obscurePin,
                       decoration: InputDecoration(
-                        labelText: AppStrings.get('create_pin_label', language),
-                        hintText: 'e.g. 556677',
+                        labelText: _isOwnerSignup ? 'Password (min 8 chars) *' : AppStrings.get('create_pin_label', language),
+                        hintText: _isOwnerSignup ? 'Strong password' : 'e.g. 556677',
                         counterText: '',
-                        prefixIcon: const Icon(Icons.pin_rounded, color: AVRColors.forestGreen),
+                        prefixIcon: Icon(_isOwnerSignup ? Icons.lock_outline : Icons.pin_rounded, color: AVRColors.forestGreen),
                         suffixIcon: IconButton(
                           icon: Icon(_obscurePin ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                           onPressed: () => setState(() => _obscurePin = !_obscurePin),
@@ -196,19 +272,25 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
                       ),
-                      validator: (value) => (value?.trim().length ?? 0) != 6 ? AppStrings.get('val_pin_exact_6', language) : null,
+                      validator: (value) {
+                        final txt = value?.trim() ?? '';
+                        if (_isOwnerSignup) {
+                          return txt.length < 8 ? 'Password must be at least 8 characters' : null;
+                        }
+                        return txt.length != 6 ? AppStrings.get('val_pin_exact_6', language) : null;
+                      },
                     ),
                     const SizedBox(height: 14),
 
-                    // Confirm 6-digit PIN
+                    // Confirm PIN / Password
                     TextFormField(
                       controller: _confirmPinController,
-                      keyboardType: TextInputType.number,
-                      maxLength: 6,
+                      keyboardType: _isOwnerSignup ? TextInputType.text : TextInputType.number,
+                      maxLength: _isOwnerSignup ? 64 : 6,
                       obscureText: _obscurePin,
                       decoration: InputDecoration(
-                        labelText: AppStrings.get('confirm_pin_label', language),
-                        hintText: AppStrings.get('confirm_pin_hint', language),
+                        labelText: _isOwnerSignup ? 'Confirm Password *' : AppStrings.get('confirm_pin_label', language),
+                        hintText: _isOwnerSignup ? 'Re-enter password' : AppStrings.get('confirm_pin_hint', language),
                         counterText: '',
                         prefixIcon: const Icon(Icons.lock_clock_outlined, color: AVRColors.forestGreen),
                         filled: true,
@@ -216,7 +298,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
                       ),
-                      validator: (value) => (value?.trim().length ?? 0) != 6 ? AppStrings.get('val_pin_exact_6', language) : null,
+                      validator: (value) {
+                        final txt = value?.trim() ?? '';
+                        if (_isOwnerSignup) {
+                          return txt.length < 8 ? 'Confirm your password' : null;
+                        }
+                        return txt.length != 6 ? AppStrings.get('val_pin_exact_6', language) : null;
+                      },
                     ),
                     const SizedBox(height: 24),
 

@@ -10,7 +10,7 @@
   ![Express](https://img.shields.io/badge/Express.js-4.18-000000?logo=express)
   ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2F18-336791?logo=postgresql)
   ![Redis](https://img.shields.io/badge/Redis-7.x-DC382D?logo=redis)
-  ![Tests](https://img.shields.io/badge/Tests-25%2F25%20Passing-brightgreen)
+  ![Tests](https://img.shields.io/badge/Tests-All%20Passing-brightgreen)
 </div>
 
 ---
@@ -121,13 +121,15 @@ AVR-Green-Nursery-Platform/
 │   │   ├── features/
 │   │   │   ├── auth/            # Login, Register, OTP verification
 │   │   │   ├── dashboard/       # Role-adaptive KPI dashboard
-│   │   │   ├── customer/        # Storefront, Plant details, Cart, Checkout
-│   │   │   ├── catalog/         # Plant variety management & care guide
-│   │   │   ├── inventory/       # Multi-location stock, adjust & transfer
-│   │   │   ├── order/           # Order tracking timeline & invoice PDF
-│   │   │   ├── delivery/        # Agent console & live GPS tracking
-│   │   │   ├── report/          # Analytics & sales breakdown
-│   │   │   └── superadmin/      # Tenant onboarding, plans, audit logs
+│   │   │   ├── catalog/         # Plants, Categories, Plant Management CRUD
+│   │   │   ├── customer/        # Storefront, Plant details, Cart, Checkout, Profile
+│   │   │   ├── dashboard/       # Role-adaptive KPI dashboard & Business Profile
+│   │   │   ├── delivery/        # Fleet console & live Socket.IO GPS tracking
+│   │   │   ├── inventory/       # Multi-location stock, batches & pre-bookings
+│   │   │   ├── management/      # Customers, Employees, Attendance, Suppliers, Billing, Notifications, Settings
+│   │   │   ├── order/           # Orders, status workflow, cancellation & invoice PDF
+│   │   │   ├── report/          # Sales, Valuation, Profit/Expense, CSV & PDF exports
+│   │   │   └── superadmin/      # Tenant onboarding, plans, platform audit logs
 │   │   └── main.dart            # Flutter app root
 │   ├── test/
 │   │   └── widget_test.dart     # Flutter widget & unit tests
@@ -138,100 +140,45 @@ AVR-Green-Nursery-Platform/
 ├── 03-App-Flow.md               # User & Role Flow Specifications
 ├── 04-UI-UX-Design-Brief.md     # Botanical UI/UX Guidelines
 ├── 05-Backend-Schema.md         # Database Schema Documentation
-└── README.md                    # Complete Documentation
+├── API_DOCUMENTATION.md         # REST & Socket.IO API Reference
+├── DATABASE_SETUP.md            # PostgreSQL Schema, RLS & Migration Guide
+├── RUN_PROJECT.md               # Windows / Chrome / Android Runbook
+├── PROJECT_AUDIT.md             # Phase 1 Full Repository Audit
+├── IMPLEMENTATION_STATUS.md     # Engineering Status & Verification Summary
+└── README.md                    # Project Overview & Quick Start
 ```
 
 ---
 
 ## 🧪 Verification & Automated Testing
 
-### 1. Mandatory Multi-Tenant Isolation Test (Section 79)
-Verifies complete data segregation between independent tenants:
-- **Tenant A** creates *Product A*; **Tenant B** creates *Product B*.
-- Tenant A queries catalog $\rightarrow$ receives **ONLY Product A**.
-- Tenant B queries catalog $\rightarrow$ receives **ONLY Product B**.
-- Tenant A direct access to Product B $\rightarrow$ **Blocked (NULL / 404 / 403)**.
-- Full isolation verified for **Orders**, **Inventory**, **Invoices**, and **Customers**.
-- Concurrency & atomic stock reservation verified (overselling prevented).
+See [RUN_PROJECT.md](file:///c:/Users/vedan/OneDrive/Desktop/AVRGREEN-Nursery-Platform/RUN_PROJECT.md), [API_DOCUMENTATION.md](file:///c:/Users/vedan/OneDrive/Desktop/AVRGREEN-Nursery-Platform/API_DOCUMENTATION.md), and [DATABASE_SETUP.md](file:///c:/Users/vedan/OneDrive/Desktop/AVRGREEN-Nursery-Platform/DATABASE_SETUP.md) for complete setup and endpoint details.
 
-Run backend tests:
+Run backend compilation & tests (`tenant_isolation.test.ts`, `offers_and_invoices.test.ts`, `e2e_workflows.test.ts`):
 ```bash
 cd backend
+npm run build
 npm test
 ```
-Result: **25/25 Passing**
 
-### 2. Flutter Unit & Widget Tests
-Validates corporate botanical color palette, multilingual translations, botanical metadata models, and cart business logic:
+Run Flutter static analysis & test suite:
 ```bash
 cd frontend
+flutter analyze
 flutter test
 ```
-Result: **All 4 test groups passing**
 
-### 3. Static Analysis & Build
-- Backend TypeScript compilation:
-  ```bash
-  cd backend
-  npm run build
-  ```
-  Result: Clean exit (code 0)
-- Flutter static analysis:
-  ```bash
-  cd frontend
-  flutter analyze
-  ```
-  Result: 0 errors
-
----
-
-## 🚀 Running Locally
-
-### Backend Setup
-```bash
-cd backend
-# 1. Configure environment
-cp .env.example .env
-
-# 2. Run automated test suite
-npm test
-
-# 3. Start development server
-npm run dev
-```
-The API engine will be accessible at `http://localhost:5000/api/v1`.
-
-### Flutter Setup
-```bash
-cd frontend
-# 1. Fetch dependencies
-flutter pub get
-
-# 2. Run unit tests
-flutter test
-
-# 3. Launch mobile application
-flutter run
-```
+Interactive Swagger API docs are served at `http://localhost:5000/api-docs` when the backend is running.
 
 ---
 
 ## 👥 Default Demo Credentials (Development Seed Data)
 
-All demo accounts use password: `Password123!`
-
-| Role | Email | Capabilities |
-|---|---|---|
-| **Super Admin** | `admin@avrgreen.com` | Multi-tenant onboarding, SaaS plans, platform health |
-| **Nursery Owner** | `owner@avrnursery.com` | Full operational control, sales KPIs, billing, staff |
-| **Manager** | `manager@avrnursery.com` | Inventory adjustments, branch transfers, order dispatch |
-| **Staff Member** | `staff@avrnursery.com` | Floor inventory scanning, packing orders |
-| **Farmer / Customer** | `customer@gmail.com` | Storefront browsing, plant care guide, cart, orders |
-| **Delivery Agent** | `driver@avrlogistics.com`| Route queue, live GPS update, proof of delivery |
-| **Wholesale Supplier**| `vendor@greenagro.com` | Fulfills nursery purchase orders |
+- Enterprise/Staff accounts (`Admin@123456`): `admin@avrgreen.com`, `owner@avrnursery.com`, `manager@avrnursery.com`, `staff@avrnursery.com`, `vendor@greenagro.com`
+- Farmer / Driver PIN accounts (`123456`): `9900000005` (`customer@gmail.com`) and `9900000006` (`driver@avrlogistics.com`)
 
 ---
 
 ## 📄 License
 
-This software is developed for **AVR Mitra** under proprietary commercial SaaS distribution.
+Licensed under the [Apache-2.0 License](LICENSE).

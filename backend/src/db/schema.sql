@@ -364,6 +364,42 @@ CREATE TABLE notifications (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS employee_attendance (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    attendance_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    check_in_at TIMESTAMP WITH TIME ZONE,
+    check_out_at TIMESTAMP WITH TIME ZONE,
+    status VARCHAR(30) NOT NULL DEFAULT 'present',
+    notes TEXT,
+    recorded_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (tenant_id, user_id, attendance_date)
+);
+
+CREATE TABLE IF NOT EXISTS expenses (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
+    category VARCHAR(100) NOT NULL,
+    description TEXT NOT NULL,
+    amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
+    expense_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    recorded_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS password_resets (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    used_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE audit_logs (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     tenant_id UUID REFERENCES tenants(id) ON DELETE SET NULL,
@@ -414,6 +450,12 @@ ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 
 -- Dynamic RLS policy using current_setting('app.current_tenant_id', true)
 CREATE POLICY tenant_isolation_users ON users USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID OR tenant_id IS NULL);
+CREATE POLICY tenant_isolation_nurseries ON nurseries USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID);
+CREATE POLICY tenant_isolation_locations ON locations USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID);
 CREATE POLICY tenant_isolation_products ON products USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID);
 CREATE POLICY tenant_isolation_inventory ON inventory USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID);
 CREATE POLICY tenant_isolation_orders ON orders USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID);
+CREATE POLICY tenant_isolation_payments ON payments USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID);
+CREATE POLICY tenant_isolation_invoices ON invoices USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID);
+CREATE POLICY tenant_isolation_deliveries ON deliveries USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID);
+CREATE POLICY tenant_isolation_audit_logs ON audit_logs USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID OR tenant_id IS NULL);

@@ -6,8 +6,10 @@ import '../widgets/realtime_calendar_widget.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/otp_verification_screen.dart';
+import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/catalog/presentation/screens/catalog_screen.dart';
+import '../../features/catalog/presentation/screens/plant_management_screen.dart';
 import '../../features/catalog/presentation/screens/product_detail_screen.dart';
 import '../../features/inventory/presentation/screens/inventory_screen.dart';
 import '../../features/order/presentation/screens/orders_screen.dart';
@@ -25,6 +27,12 @@ import '../../features/customer/presentation/screens/public_nursery_storefront_s
 import '../../features/dashboard/presentation/screens/owner_offers_screen.dart';
 import '../../features/dashboard/presentation/screens/manage_location_screen.dart';
 import '../../features/dashboard/presentation/screens/owner_business_profile_screen.dart';
+import '../../features/management/presentation/screens/customers_screen.dart';
+import '../../features/management/presentation/screens/employees_screen.dart';
+import '../../features/management/presentation/screens/suppliers_screen.dart';
+import '../../features/management/presentation/screens/billing_screen.dart';
+import '../../features/management/presentation/screens/notifications_screen.dart';
+import '../../features/management/presentation/screens/settings_screen.dart';
 import '../../features/auth/data/providers/auth_provider.dart';
 import '../shell/main_shell.dart';
 
@@ -42,7 +50,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isAuthenticated = authState.isAuthenticated;
       final isAuthRoute = state.matchedLocation.startsWith('/login') ||
           state.matchedLocation.startsWith('/register') ||
-          state.matchedLocation.startsWith('/otp');
+          state.matchedLocation.startsWith('/otp') ||
+          state.matchedLocation.startsWith('/forgot-password');
 
       if (!isAuthenticated && !isAuthRoute) {
         return '/login';
@@ -76,11 +85,19 @@ final routerProvider = Provider<GoRouter>((ref) {
               path.startsWith('/checkout') ||
               path.startsWith('/orders') ||
               path.startsWith('/profile') ||
+              path.startsWith('/notifications') ||
               path.startsWith('/deliveries'))) {
         return '/storefront';
       }
-      if (authState.isDeliveryAgent && !path.startsWith('/deliveries')) {
+      if (authState.isDeliveryAgent &&
+          !(path.startsWith('/deliveries') ||
+              path.startsWith('/orders') ||
+              path.startsWith('/notifications'))) {
         return '/deliveries';
+      }
+      if (authState.isStaff &&
+          (path.startsWith('/employees') || path.startsWith('/settings'))) {
+        return '/dashboard';
       }
       if (authState.isSuperAdmin && !path.startsWith('/superadmin')) {
         return '/superadmin';
@@ -91,6 +108,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ── Auth Routes ───────────────────────────────────────────────────────
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
+      GoRoute(
+          path: '/forgot-password',
+          builder: (_, __) => const ForgotPasswordScreen()),
       GoRoute(
           path: '/otp',
           builder: (_, state) => OtpVerificationScreen(
@@ -166,6 +186,21 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
               path: '/checkout', builder: (_, __) => const CheckoutScreen()),
           GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
+          GoRoute(
+              path: '/manage-plants',
+              builder: (_, __) => const PlantManagementScreen()),
+          GoRoute(
+              path: '/customers', builder: (_, __) => const CustomersScreen()),
+          GoRoute(
+              path: '/employees', builder: (_, __) => const EmployeesScreen()),
+          GoRoute(
+              path: '/suppliers', builder: (_, __) => const SuppliersScreen()),
+          GoRoute(path: '/billing', builder: (_, __) => const BillingScreen()),
+          GoRoute(
+              path: '/notifications',
+              builder: (_, __) => const NotificationsScreen()),
+          GoRoute(
+              path: '/settings', builder: (_, __) => const SettingsScreen()),
           GoRoute(path: '/reports', builder: (_, __) => const ReportsScreen()),
           GoRoute(
               path: '/superadmin',

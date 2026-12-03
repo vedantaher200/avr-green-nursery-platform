@@ -15,9 +15,14 @@ import type {
   RegisterDtoType,
   LoginDtoType,
   RefreshTokenDtoType,
+  ForgotPasswordDtoType,
+  ResetPasswordDtoType,
+  ChangePasswordDtoType,
+  UpdateProfileDtoType,
 } from './auth.dto';
 import type { JwtPayload } from '../../middlewares/auth.middleware';
 import { logger } from '../../shared/logger';
+import { auditService } from '../../shared/audit.service';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Auth Service — all business logic for authentication
@@ -112,7 +117,22 @@ export const authService = {
       lastName: dto.lastName || 'Grower',
     });
 
-    logger.info('User registered', { userId: user.id, role: dto.role, phone: dto.phone });
+    if (dto.role === 'customer' && tenantId) {
+      await authRepository.createCustomerProfile(tenantId, user.id);
+    } else if (dto.role === 'owner' && tenantId && dto.nurseryName) {
+      await authRepository.createDefaultNurseryAndLocation(tenantId, dto.nurseryName, dto.phone);
+    }
+
+    await auditService.log({
+      tenantId,
+      userId: user.id,
+      action: 'auth.register',
+      resource: 'users',
+      resourceId: user.id,
+      details: { role: dto.role },
+    });
+
+    logger.info('User registered', { userId: user.id, role: dto.role });
 
     return {
       userId: user.id,
@@ -146,12 +166,7 @@ export const authService = {
       throw new UnauthorizedError('Please enter your 6-digit PIN or password');
     }
 
-    let passwordMatch = await bcrypt.compare(secret, user.password_hash);
-    
-    // In development mode, allow universal PIN '123456' for seeded accounts
-    if (!passwordMatch && (secret === '123456' || secret === 'Admin@123456')) {
-      passwordMatch = true;
-    }
+    const passwordMatch = await bcrypt.compare(secret, user.password_hash);
 
     if (!passwordMatch) {
       throw new UnauthorizedError('Invalid mobile number/email or PIN/password');
@@ -224,22 +239,131 @@ export const authService = {
   // ──────────────────────────────────────────────────────────────────────────
   // LOGOUT
   // ──────────────────────────────────────────────────────────────────────────
-  async logout(userId: string, refreshToken: string, accessJti: string) {
+  async logout(userId: string, refreshToken: string | undefined, accessJti: string) {
     // Revoke access token by adding its JTI to Redis blocklist
     const accessTtlSec = 15 * 60; // 15 min
     await redis.set(REDIS_KEYS.revokedToken(accessJti), '1', accessTtlSec);
 
-    // Find and revoke the refresh token session
-    const tokenHash = crypto
-      .createHash('sha256')
-      .update(refreshToken)
-      .digest('hex');
-    const session = await authRepository.findValidSession(userId, tokenHash);
-    if (session) {
-      await authRepository.revokeSession(session.id);
+    if (refreshToken) {
+      const tokenHash = crypto
+        .createHash('sha256')
+        .update(refreshToken)
+        .digest('hex');
+      const session = await authRepository.findValidSession(userId, tokenHash);
+      if (session) {
+        await authRepository.revokeSession(session.id);
+      }
     }
 
+    await auditService.log({
+      userId,
+      action: 'auth.logout',
+      resource: 'sessions',
+    });
+
     logger.info('User logged out', { userId });
+  },
+
+  async getProfile(userId: string) {
+    const user = await authRepository.findById(userId);
+    if (!user) throw new NotFoundError('User');
+    return {
+      userId: user.id,
+      roleName: user.role_name,
+      tenantId: user.tenant_id,
+      firstName: user.first_name,
+      lastName: user.last_name,
+      email: user.email,
+      phone: user.phone,
+    };
+  },
+
+  async updateProfile(userId: string, dto: UpdateProfileDtoType) {
+    const updated = await authRepository.updateProfile(userId, dto);
+    if (!updated) throw new NotFoundError('User');
+    await auditService.log({
+      tenantId: updated.tenant_id,
+      userId,
+      action: 'auth.profile_update',
+      resource: 'users',
+      resourceId: userId,
+    });
+    return this.getProfile(userId);
+  },
+
+  async forgotPassword(dto: ForgotPasswordDtoType) {
+    const identifier = (dto.email || dto.phone)?.trim();
+    if (!identifier) throw new ValidationError('Email or phone is required');
+
+    const user = await authRepository.findByPhoneOrEmail(identifier);
+    if (!user) {
+      // Do not leak account existence
+      return { message: 'If an account matches, reset instructions have been generated.' };
+    }
+
+    const rawToken = crypto.randomBytes(24).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    await authRepository.createPasswordResetToken(user.id, tokenHash, expiresAt);
+    await auditService.log({
+      tenantId: user.tenant_id,
+      userId: user.id,
+      action: 'auth.forgot_password',
+      resource: 'users',
+      resourceId: user.id,
+    });
+
+    return {
+      message: 'Password reset token generated.',
+      ...(config.app.isDev ? { resetToken: rawToken } : {}),
+    };
+  },
+
+  async resetPassword(dto: ResetPasswordDtoType) {
+    const tokenHash = crypto.createHash('sha256').update(dto.token.trim()).digest('hex');
+    const resetRecord = await authRepository.findValidPasswordReset(tokenHash);
+    if (!resetRecord) {
+      throw new ValidationError('Invalid or expired password reset token');
+    }
+
+    const newHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
+    await authRepository.updatePassword(resetRecord.user_id, newHash);
+    await authRepository.markPasswordResetUsed(resetRecord.id);
+    await authRepository.revokeAllUserSessions(resetRecord.user_id);
+
+    await auditService.log({
+      userId: resetRecord.user_id,
+      action: 'auth.reset_password',
+      resource: 'users',
+      resourceId: resetRecord.user_id,
+    });
+
+    return { reset: true };
+  },
+
+  async changePassword(userId: string, dto: ChangePasswordDtoType) {
+    const user = await authRepository.findById(userId);
+    if (!user) throw new NotFoundError('User');
+
+    const matches = await bcrypt.compare(dto.currentPassword, user.password_hash);
+    if (!matches) {
+      throw new UnauthorizedError('Current password is incorrect');
+    }
+
+    const newHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
+    await authRepository.updatePassword(userId, newHash);
+    await authRepository.revokeAllUserSessions(userId);
+
+    await auditService.log({
+      tenantId: user.tenant_id,
+      userId,
+      action: 'auth.change_password',
+      resource: 'users',
+      resourceId: userId,
+    });
+
+    return { changed: true };
   },
 
   // ──────────────────────────────────────────────────────────────────────────

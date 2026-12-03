@@ -507,6 +507,16 @@ class _FarmerPreBookingModalState extends ConsumerState<FarmerPreBookingModal> {
     setState(() => _isSubmitting = false);
 
     if (!mounted) return;
+    if (booking == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not submit pre-booking. Please check your details and try again.'),
+          backgroundColor: AVRColors.danger,
+        ),
+      );
+      return;
+    }
+
     Navigator.pop(context); // Close bottom sheet
 
     // Show Confirmation Dialog
@@ -535,7 +545,7 @@ class _FarmerPreBookingModalState extends ConsumerState<FarmerPreBookingModal> {
                 children: [
                   const Text('Booking ID:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
                   Text(
-                    booking?.bookingNumber ?? 'PRE-AVR-004812',
+                    booking.bookingNumber,
                     style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AVRColors.forestGreenDark),
                   ),
                 ],

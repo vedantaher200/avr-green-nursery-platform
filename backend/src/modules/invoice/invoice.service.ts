@@ -57,7 +57,9 @@ export class InvoiceService {
     const cgst = parseFloat((taxAmount / 2).toFixed(2));
     const sgst = parseFloat((taxAmount - cgst).toFixed(2));
 
-    const invoiceNumber = `INV-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+    const gstPrefix = order.tenant_settings?.invoicePrefix || 'INV';
+    const gstRate = typeof order.tenant_settings?.gstRate === 'number' ? order.tenant_settings.gstRate : 18;
+    const invoiceNumber = `${gstPrefix}-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
     const invoiceDate = new Date().toLocaleDateString('en-IN', {
       year: 'numeric',
       month: 'short',
@@ -106,10 +108,10 @@ export class InvoiceService {
     );
 
     const gstBreakdown = {
-      rate: '18%',
-      cgst_rate: '9%',
+      rate: `${gstRate}%`,
+      cgst_rate: `${gstRate / 2}%`,
       cgst_amount: cgst,
-      sgst_rate: '9%',
+      sgst_rate: `${gstRate / 2}%`,
       sgst_amount: sgst,
       taxable_value: subtotal,
       total_tax: taxAmount,

@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { authenticate } from '../../middlewares/auth.middleware';
-import { requirePermission } from '../../middlewares/rbac.middleware';
-import { validate, uuidParam, paginationQuery } from '../../middlewares/validate.middleware';
-import { asyncHandler, NotFoundError } from '../../middlewares/error.middleware';
+import { requirePermission, requireRoles } from '../../middlewares/rbac.middleware';
+import { validate, uuidParam } from '../../middlewares/validate.middleware';
+import { asyncHandler, ForbiddenError, NotFoundError, ValidationError } from '../../middlewares/error.middleware';
 import { successResponse } from '../../shared/response';
 import { pool } from '../../config/database';
+import { auditService } from '../../shared/audit.service';
 import { z } from 'zod';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -37,9 +38,11 @@ router.use(authenticate);
 // ── GET / — list tenant deliveries ────────────────────────────────────────────
 router.get(
   '/',
+  requireRoles('owner', 'manager', 'staff'),
   asyncHandler(async (req, res) => {
     const result = await pool.query(
       `SELECT d.*, o.order_number, o.total_amount, o.status AS order_status,
+              o.shipping_address,
               u.first_name AS agent_first, u.last_name AS agent_last, u.phone AS agent_phone
        FROM deliveries d
        JOIN orders o ON o.id = d.order_id
@@ -70,7 +73,7 @@ router.post(
       );
       if (!orderResult.rows[0]) throw new NotFoundError('Order');
       if (!['confirmed', 'packed'].includes(orderResult.rows[0].status)) {
-        throw new Error('Order must be confirmed or packed before delivery assignment');
+        throw new ValidationError('Order must be confirmed or packed before delivery assignment');
       }
 
       // Create or update delivery record
@@ -117,6 +120,23 @@ router.patch(
   })
 );
 
+// ── PATCH /:id/status — pickup / in_transit transition ────────────────────────
+router.patch(
+  '/:id/status',
+  requireRoles('delivery_agent', 'owner', 'manager', 'staff'),
+  validate({ params: uuidParam, body: z.object({ status: z.enum(['picked_up', 'in_transit']) }) }),
+  asyncHandler(async (req, res) => {
+    const result = await pool.query(
+      `UPDATE deliveries SET status = $1, updated_at = NOW()
+       WHERE id = $2 AND (delivery_agent_id = $3 OR tenant_id = $4)
+       RETURNING *`,
+      [req.body.status, req.params.id, req.user!.userId, req.tenantId]
+    );
+    if (!result.rows[0]) throw new NotFoundError('Delivery');
+    res.json(successResponse(result.rows[0], `Delivery marked ${req.body.status}`));
+  })
+);
+
 // ── POST /:id/delivered — mark as delivered with proof ───────────────────────
 router.post(
   '/:id/delivered',
@@ -131,16 +151,63 @@ router.post(
          SET status = 'delivered',
              proof_of_delivery = $1,
              updated_at = NOW()
-         WHERE id = $2 AND delivery_agent_id = $3
-         RETURNING order_id`,
-        [JSON.stringify(req.body), req.params.id, req.user!.userId]
+         WHERE id = $2 AND (delivery_agent_id = $3 OR tenant_id = $4)
+         RETURNING order_id, tenant_id`,
+        [JSON.stringify(req.body), req.params.id, req.user!.userId, req.tenantId]
       );
 
       if (!result.rows[0]) throw new NotFoundError('Delivery');
+      const { order_id: orderId, tenant_id: tenantId } = result.rows[0];
 
-      await client.query(
-        `UPDATE orders SET status = 'delivered', updated_at = NOW() WHERE id = $1`,
-        [result.rows[0].order_id]
+      const ordRes = await client.query(
+        `UPDATE orders SET status = 'delivered', updated_at = NOW()
+         WHERE id = $1
+         RETURNING customer_id, location_id, total_amount`,
+        [orderId]
+      );
+
+      if (ordRes.rows[0]) {
+        const ord = ordRes.rows[0];
+        const items = await client.query(`SELECT * FROM order_items WHERE order_id = $1`, [orderId]);
+        for (const item of items.rows) {
+          const invRes = await client.query(
+            `UPDATE inventory
+             SET quantity_reserved = GREATEST(0, quantity_reserved - $1), updated_at = NOW()
+             WHERE product_id = $2 AND location_id = $3 AND tenant_id = $4
+             RETURNING id`,
+            [item.quantity, item.product_id, ord.location_id, tenantId]
+          );
+          if (invRes.rows[0]) {
+            await client.query(
+              `INSERT INTO inventory_movements
+                 (tenant_id, inventory_id, type, quantity, reference_id, performed_by, notes)
+               VALUES ($1, $2, 'sale_out', $3, $4, $5, 'Delivered to customer')`,
+              [tenantId, invRes.rows[0].id, -item.quantity, orderId, req.user!.userId]
+            );
+          }
+        }
+        const pointsEarned = Math.floor(parseFloat(ord.total_amount) / 100);
+        await client.query(
+          `UPDATE customers
+           SET total_spent = total_spent + $1,
+               loyalty_points = loyalty_points + $2,
+               updated_at = NOW()
+           WHERE id = $3`,
+          [parseFloat(ord.total_amount), pointsEarned, ord.customer_id]
+        );
+      }
+
+      await auditService.log(
+        {
+          tenantId,
+          userId: req.user!.userId,
+          action: 'delivery.completed',
+          resource: 'deliveries',
+          resourceId: req.params.id,
+          details: { orderId },
+          ipAddress: req.ip,
+        },
+        client
       );
 
       await client.query('COMMIT');
@@ -168,19 +235,20 @@ router.post(
   })
 );
 
-// ── GET /agent/me — delivery agent's active deliveries ───────────────────────
+// ── GET /agent/me — delivery agent's active & recent deliveries ────────────────
 router.get(
   '/agent/me',
+  requireRoles('delivery_agent', 'owner', 'manager', 'staff'),
   asyncHandler(async (req, res) => {
     const result = await pool.query(
-      `SELECT d.*, o.order_number, o.total_amount, o.shipping_address,
-              u.first_name AS customer_first, u.last_name AS customer_last
+      `SELECT d.*, o.order_number, o.total_amount, o.shipping_address, o.payment_method, o.payment_status,
+              u.first_name AS customer_first, u.last_name AS customer_last, u.phone AS customer_phone
        FROM deliveries d
        JOIN orders o ON o.id = d.order_id
        JOIN customers c ON c.id = o.customer_id
        JOIN users u ON u.id = c.user_id
-       WHERE d.delivery_agent_id = $1 AND d.status IN ('assigned', 'picked_up', 'in_transit')
-       ORDER BY d.created_at ASC`,
+       WHERE d.delivery_agent_id = $1
+       ORDER BY CASE WHEN d.status IN ('assigned', 'picked_up', 'in_transit') THEN 0 ELSE 1 END, d.created_at DESC`,
       [req.user!.userId]
     );
     res.json(successResponse(result.rows));
@@ -192,16 +260,54 @@ router.get(
   '/track/:orderId',
   validate({ params: z.object({ orderId: z.string().uuid() }) }),
   asyncHandler(async (req, res) => {
+    const orderRes = await pool.query(
+      `SELECT o.id, o.order_number, o.status AS order_status, o.tenant_id, o.shipping_address,
+              c.user_id AS customer_user_id
+       FROM orders o
+       JOIN customers c ON c.id = o.customer_id
+       WHERE o.id = $1`,
+      [req.params.orderId]
+    );
+    const order = orderRes.rows[0];
+    if (!order) throw new NotFoundError('Order');
+
+    if (req.user!.roleName === 'customer' && order.customer_user_id !== req.user!.userId) {
+      throw new ForbiddenError('Unauthorized tracking access');
+    } else if (
+      req.user!.roleName !== 'customer' &&
+      req.user!.roleName !== 'super_admin' &&
+      order.tenant_id !== req.tenantId
+    ) {
+      throw new ForbiddenError('Unauthorized tracking access');
+    }
+
     const result = await pool.query(
-      `SELECT d.status, d.current_lat, d.current_lng, d.proof_of_delivery,
+      `SELECT d.id, d.status, d.current_lat, d.current_lng, d.proof_of_delivery, d.updated_at,
               u.first_name AS agent_first, u.last_name AS agent_last, u.phone AS agent_phone
        FROM deliveries d
-       JOIN users u ON u.id = d.delivery_agent_id
-       WHERE d.order_id = $1 AND d.tenant_id = $2`,
-      [req.params.orderId, req.tenantId]
+       LEFT JOIN users u ON u.id = d.delivery_agent_id
+       WHERE d.order_id = $1`,
+      [req.params.orderId]
     );
-    if (!result.rows[0]) throw new NotFoundError('Delivery');
-    res.json(successResponse(result.rows[0]));
+
+    const delivery = result.rows[0] ?? {
+      status: order.order_status,
+      current_lat: null,
+      current_lng: null,
+      proof_of_delivery: {},
+      agent_first: null,
+      agent_last: null,
+      agent_phone: null,
+    };
+
+    res.json(
+      successResponse({
+        ...delivery,
+        order_number: order.order_number,
+        order_status: order.order_status,
+        shipping_address: order.shipping_address,
+      })
+    );
   })
 );
 

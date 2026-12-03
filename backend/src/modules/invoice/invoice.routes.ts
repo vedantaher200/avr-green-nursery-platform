@@ -48,8 +48,8 @@ async function resolveAndAuthorizeOrder(req: any, orderOrInvoiceId: string) {
     `SELECT o.*, c.user_id as customer_user_id
      FROM orders o
      JOIN customers c ON c.id = o.customer_id
-     WHERE o.id = $1 OR o.order_number = $1
-        OR EXISTS (SELECT 1 FROM invoices inv WHERE (inv.id = $1 OR inv.invoice_number = $1) AND inv.order_id = o.id)
+     WHERE o.id::text = $1::text OR o.order_number::text = $1::text
+        OR EXISTS (SELECT 1 FROM invoices inv WHERE (inv.id::text = $1::text OR inv.invoice_number::text = $1::text) AND inv.order_id = o.id)
      LIMIT 1`,
     [orderOrInvoiceId]
   );
