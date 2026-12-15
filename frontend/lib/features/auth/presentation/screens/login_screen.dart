@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/enterprise_components.dart';
 import '../../../../core/widgets/language_selector_dialog.dart';
 import '../../data/providers/auth_provider.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Login Screen — Role Entry Selection (Farmer vs Nursery/Staff)
+// Login Screen — Enterprise Split Authentication & Role Entry
 // ─────────────────────────────────────────────────────────────────────────────
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -25,11 +25,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKeyFarmer = GlobalKey<FormState>();
   final _formKeyOwner = GlobalKey<FormState>();
 
-  // Farmer login fields (Mobile + 6-digit PIN)
   final _farmerPhoneCtrl = TextEditingController(text: '9900000005');
   final _farmerPinCtrl = TextEditingController(text: '123456');
 
-  // Owner/Staff login fields (Email/Phone + Password)
   final _ownerEmailCtrl = TextEditingController(text: 'owner@avrnursery.com');
   final _ownerPasswordCtrl = TextEditingController(text: 'Admin@123456');
 
@@ -47,16 +45,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _loginFarmer() async {
-    if (!_formKeyFarmer.currentState!.validate()) return;
+    final formState = _formKeyFarmer.currentState;
+    if (formState != null && !formState.validate()) return;
     setState(() => _isLoading = true);
     try {
       await ref.read(authStateProvider.notifier).loginWithPhoneAndPin(
             _farmerPhoneCtrl.text.trim(),
             _farmerPinCtrl.text.trim(),
           );
-      if (mounted) {
-        context.go('/storefront');
-      }
+      if (mounted) context.go('/storefront');
     } catch (error) {
       if (mounted) {
         final lang = ref.read(appLanguageProvider);
@@ -66,10 +63,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           msg = AppStrings.get('val_phone_required', lang);
         }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(msg),
-            backgroundColor: AVRColors.error,
-          ),
+          SnackBar(content: Text(msg), backgroundColor: AVRColors.error),
         );
       }
     } finally {
@@ -78,7 +72,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _loginOwner() async {
-    if (!_formKeyOwner.currentState!.validate()) return;
+    final formState = _formKeyOwner.currentState;
+    if (formState != null && !formState.validate()) return;
     setState(() => _isLoading = true);
     try {
       await ref.read(authStateProvider.notifier).loginWithPassword(
@@ -91,6 +86,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           context.go('/storefront');
         } else if (authState.isDeliveryAgent) {
           context.go('/deliveries');
+        } else if (authState.isSuperAdmin) {
+          context.go('/superadmin');
         } else {
           context.go('/dashboard');
         }
@@ -104,10 +101,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           msg = AppStrings.get('val_password_required', lang);
         }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(msg),
-            backgroundColor: AVRColors.error,
-          ),
+          SnackBar(content: Text(msg), backgroundColor: AVRColors.error),
         );
       }
     } finally {
@@ -120,280 +114,302 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       setState(() => _selectedRoleIndex = 0);
       _farmerPhoneCtrl.text = '9900000005';
       _farmerPinCtrl.text = '123456';
-      _loginFarmer();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loginFarmer();
+      });
     } else if (type == 'owner') {
       setState(() => _selectedRoleIndex = 1);
       _ownerEmailCtrl.text = 'owner@avrnursery.com';
       _ownerPasswordCtrl.text = 'Admin@123456';
-      _loginOwner();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loginOwner();
+      });
     } else if (type == 'driver') {
       setState(() => _selectedRoleIndex = 1);
       _ownerEmailCtrl.text = 'driver@avrlogistics.com';
       _ownerPasswordCtrl.text = '123456';
-      _loginOwner();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loginOwner();
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final language = ref.watch(appLanguageProvider);
+    final isWide = MediaQuery.of(context).size.width >= 960;
+    final theme = Theme.of(context);
+    final border = theme.dividerTheme.color ?? AVRColors.enterpriseBorder;
 
-    return Scaffold(
-      backgroundColor: AVRColors.backgroundLight,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 490),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+    final formColumn = Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Top Row with Language Switcher
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      const LanguageSelectorButton(),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-
-                  // ── Branding Header ─────────────────────────────────────────
-                  Center(
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 64,
-                          height: 64,
-                          decoration: BoxDecoration(
-                            gradient: AVRColors.primaryGradient,
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AVRColors.forestGreen.withValues(alpha: 0.3),
-                                blurRadius: 16,
-                                offset: const Offset(0, 6),
+                  if (!isWide)
+                    Flexible(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: AVRColors.deepEmerald,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.eco_rounded, color: Colors.white, size: 20),
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              'AVR GREEN',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AVRTextStyles.titleMedium.copyWith(
+                                color: AVRColors.deepEmerald,
+                                fontWeight: FontWeight.w800,
                               ),
-                            ],
-                          ),
-                          child: const Center(
-                            child: Icon(Icons.eco_rounded, color: Colors.white, size: 34),
-                          ),
-                        ).animate().scale(duration: 350.ms, curve: Curves.easeOutBack),
-                        const SizedBox(height: 12),
-                        Text(
-                          AppStrings.get('app_name', language).toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                            color: AVRColors.forestGreenDark,
-                            letterSpacing: 1.5,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          AppStrings.get('platform_subtitle', language),
-                          style: TextStyle(fontSize: 13, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // ── Role Entry Selection Header ─────────────────────────────
-                  Text(
-                    AppStrings.get('role_who_logging', language),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: AVRColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    AppStrings.get('role_select_account_desc', language),
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // ── 2 Main Role Choice Cards (Farmer vs Nursery/Staff) ───────
-                  Row(
-                    children: [
-                      // OPTION 1: Farmer / Customer
-                      Expanded(
-                        child: _buildRoleSelectionCard(
-                          index: 0,
-                          icon: Icons.agriculture_rounded,
-                          title: AppStrings.get('role_farmer_title', language),
-                          subtitle: AppStrings.get('role_farmer_sub', language),
-                          badge: AppStrings.get('role_badge_pin', language),
-                          activeColor: AVRColors.forestGreen,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      // OPTION 2: Nursery / Staff
-                      Expanded(
-                        child: _buildRoleSelectionCard(
-                          index: 1,
-                          icon: Icons.storefront_rounded,
-                          title: AppStrings.get('role_owner_title', language),
-                          subtitle: AppStrings.get('role_owner_sub', language),
-                          badge: AppStrings.get('role_badge_pwd', language),
-                          activeColor: AVRColors.terracotta,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // ── Active Role Form Card ───────────────────────────────────
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 250),
-                    child: Container(
-                      key: ValueKey<int>(_selectedRoleIndex),
-                      padding: const EdgeInsets.all(22),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: Colors.grey.shade200),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
+                            ),
                           ),
                         ],
                       ),
-                      child: _selectedRoleIndex == 0 ? _buildFarmerForm() : _buildOwnerForm(),
+                    )
+                  else
+                    const SizedBox.shrink(),
+                  const LanguageSelectorButton(),
+                ],
+              ),
+              const SizedBox(height: 18),
+
+              Text(
+                AppStrings.get('role_who_logging', language),
+                style: AVRTextStyles.headlineSmall.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                AppStrings.get('role_select_account_desc', language),
+                style: AVRTextStyles.bodySmall.copyWith(color: AVRColors.enterpriseTextSecondary),
+              ),
+              const SizedBox(height: 16),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildRoleCard(
+                      index: 0,
+                      icon: Icons.agriculture_rounded,
+                      title: AppStrings.get('role_farmer_title', language),
+                      subtitle: AppStrings.get('role_farmer_sub', language),
+                      badge: AppStrings.get('role_badge_pin', language),
                     ),
                   ),
-
-                  const SizedBox(height: 16),
-
-                  // ── 1-Tap Quick Dev Credentials ─────────────────────────────
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AVRColors.forestGreenSurface,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AVRColors.sage.withValues(alpha: 0.4)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildRoleCard(
+                      index: 1,
+                      icon: Icons.business_center_rounded,
+                      title: AppStrings.get('role_owner_title', language),
+                      subtitle: AppStrings.get('role_owner_sub', language),
+                      badge: AppStrings.get('role_badge_pwd', language),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: theme.cardTheme.color ?? AVRColors.whiteSurface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: border),
+                ),
+                child: _selectedRoleIndex == 0 ? _buildFarmerForm(language) : _buildOwnerForm(language),
+              ),
+
+              const SizedBox(height: 16),
+
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: theme.cardTheme.color ?? AVRColors.whiteSurface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.flash_on_rounded, size: 16, color: AVRColors.forestGreen),
-                            SizedBox(width: 6),
-                            Text(
-                              'Instant Test Login (1-Tap)',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                                color: AVRColors.forestGreenDark,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
-                                  side: BorderSide(color: AVRColors.forestGreen.withValues(alpha: 0.5)),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  backgroundColor: Colors.white,
-                                ),
-                                onPressed: () => _quickFillAndLogin('farmer'),
-                                child: const Text(
-                                  '🌾 Farmer Demo',
-                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AVRColors.forestGreen),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
-                                  side: BorderSide(color: AVRColors.terracotta.withValues(alpha: 0.5)),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  backgroundColor: Colors.white,
-                                ),
-                                onPressed: () => _quickFillAndLogin('owner'),
-                                child: const Text(
-                                  '🌱 Nursery Owner',
-                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AVRColors.terracotta),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
-                                  side: BorderSide(color: Colors.blueGrey.shade300),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  backgroundColor: Colors.white,
-                                ),
-                                onPressed: () => _quickFillAndLogin('driver'),
-                                child: Text(
-                                  '🚚 Delivery Agent',
-                                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.blueGrey.shade700),
-                                ),
-                              ),
-                            ),
-                          ],
+                        const Icon(Icons.bolt_rounded, size: 16, color: AVRColors.primaryGreen),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Quick Demo Access',
+                          style: AVRTextStyles.labelSmall.copyWith(color: AVRColors.deepEmerald),
                         ),
                       ],
                     ),
-                  ),
-
-                  const SizedBox(height: 16),
-                ],
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton(
+                          onPressed: () => _quickFillAndLogin('farmer'),
+                          child: const Text('Farmer Demo', style: TextStyle(fontSize: 12)),
+                        ),
+                        OutlinedButton(
+                          onPressed: () => _quickFillAndLogin('owner'),
+                          child: const Text('Nursery Owner', style: TextStyle(fontSize: 12)),
+                        ),
+                        OutlinedButton(
+                          onPressed: () => _quickFillAndLogin('driver'),
+                          child: const Text('Delivery Agent', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
     );
+
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+      body: SafeArea(
+        child: isWide
+            ? Row(
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: Container(
+                      color: AVRColors.deepEmerald,
+                      padding: const EdgeInsets.all(48),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: AVRColors.primaryGreen,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(Icons.eco_rounded, color: Colors.white, size: 24),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                'AVR GREEN',
+                                style: AVRTextStyles.titleLarge.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Enterprise Nursery Operations & Agribusiness Suite',
+                                style: AVRTextStyles.displayMedium.copyWith(
+                                  color: Colors.white,
+                                  height: 1.15,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                AppStrings.get('platform_subtitle', language),
+                                style: AVRTextStyles.bodyLarge.copyWith(color: AVRColors.accentSage),
+                              ),
+                              const SizedBox(height: 28),
+                              _buildFeatureBullet('Multi-branch inventory, propagation & batch pre-bookings'),
+                              _buildFeatureBullet('Atomic stock reservation, GST billing & automated PDF invoices'),
+                              _buildFeatureBullet('Role-based operations across Owners, Staff, Drivers & Farmers'),
+                            ],
+                          ),
+                          Text(
+                            'AVR GREEN Platform • Production SaaS Architecture',
+                            style: AVRTextStyles.bodySmall.copyWith(color: AVRColors.accentSage.withValues(alpha: 0.75)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(flex: 6, child: formColumn),
+                ],
+              )
+            : formColumn,
+      ),
+    );
   }
 
-  // ── Role Selection Card Component ───────────────────────────────────────────
-  Widget _buildRoleSelectionCard({
+  Widget _buildFeatureBullet(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              color: AVRColors.primaryGreen,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: const Icon(Icons.check_rounded, color: Colors.white, size: 14),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: AVRTextStyles.bodyMedium.copyWith(color: Colors.white.withValues(alpha: 0.9)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRoleCard({
     required int index,
     required IconData icon,
     required String title,
     required String subtitle,
     required String badge,
-    required Color activeColor,
   }) {
     final isSelected = _selectedRoleIndex == index;
+    final theme = Theme.of(context);
+    final border = theme.dividerTheme.color ?? AVRColors.enterpriseBorder;
 
     return InkWell(
       onTap: () => setState(() => _selectedRoleIndex = index),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(12),
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: isSelected ? activeColor.withValues(alpha: 0.08) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          color: isSelected
+              ? AVRColors.enterpriseGreenSurface
+              : (theme.cardTheme.color ?? AVRColors.whiteSurface),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isSelected ? activeColor : Colors.grey.shade200,
-            width: isSelected ? 2 : 1,
+            color: isSelected ? AVRColors.primaryGreen : border,
+            width: isSelected ? 1.8 : 1,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: isSelected ? activeColor.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.02),
-              blurRadius: isSelected ? 10 : 4,
-              offset: const Offset(0, 3),
-            ),
-          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,52 +418,52 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: isSelected ? activeColor : Colors.grey.shade100,
+                    color: isSelected ? AVRColors.primaryGreen : AVRColors.warmIvory,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
                     icon,
-                    size: 20,
-                    color: isSelected ? Colors.white : Colors.grey.shade700,
+                    size: 18,
+                    color: isSelected ? Colors.white : AVRColors.enterpriseTextSecondary,
                   ),
                 ),
                 if (isSelected)
-                  Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(color: activeColor, shape: BoxShape.circle),
-                    child: const Icon(Icons.check, size: 12, color: Colors.white),
-                  ),
+                  const Icon(Icons.check_circle_rounded, color: AVRColors.primaryGreen, size: 18),
               ],
             ),
             const SizedBox(height: 10),
             Text(
               title,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-                color: isSelected ? activeColor : AVRColors.textPrimary,
+              style: AVRTextStyles.titleSmall.copyWith(
+                color: isSelected ? AVRColors.deepEmerald : theme.colorScheme.onSurface,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               subtitle,
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade600, height: 1.2),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AVRTextStyles.bodySmall.copyWith(
+                color: AVRColors.enterpriseTextSecondary,
+                fontSize: 11,
+              ),
             ),
             const SizedBox(height: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
-                color: isSelected ? activeColor.withValues(alpha: 0.15) : Colors.grey.shade100,
+                color: AVRColors.whiteSurface,
                 borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: border),
               ),
               child: Text(
                 badge,
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w600,
-                  color: isSelected ? activeColor : Colors.grey.shade600,
+                style: AVRTextStyles.labelSmall.copyWith(
+                  color: AVRColors.primaryGreen,
+                  fontSize: 10,
                 ),
               ),
             ),
@@ -457,64 +473,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  // ── Farmer Form (Mobile Number + 6-digit PIN, Zero OTP) ───────────────────────
-  Widget _buildFarmerForm() {
-    final language = ref.watch(appLanguageProvider);
-
+  Widget _buildFarmerForm(AppLanguage language) {
     return Form(
       key: _formKeyFarmer,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.eco_rounded, size: 18, color: AVRColors.forestGreen),
-              const SizedBox(width: 6),
-              Text(
-                AppStrings.get('farmer_sign_in_title', language),
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AVRColors.textPrimary),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AVRColors.forestGreenSurface,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Text(
-                  'Zero OTP',
-                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AVRColors.forestGreenDark),
-                ),
-              ),
-            ],
+          Text(
+            AppStrings.get('farmer_sign_in_title', language),
+            style: AVRTextStyles.titleMedium,
           ),
           const SizedBox(height: 2),
           Text(
             AppStrings.get('farmer_sign_in_sub', language),
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            style: AVRTextStyles.bodySmall.copyWith(color: AVRColors.enterpriseTextSecondary),
           ),
-          const SizedBox(height: 14),
-
-          // Mobile Number Field
+          const SizedBox(height: 16),
           TextFormField(
+            key: const Key('farmer_phone_field'),
             controller: _farmerPhoneCtrl,
             keyboardType: TextInputType.phone,
             decoration: InputDecoration(
               labelText: AppStrings.get('mobile_number', language),
               hintText: '9900000005',
-              prefixIcon: const Icon(Icons.phone_android_rounded, size: 20, color: AVRColors.forestGreen),
               prefixText: '+91 ',
-              filled: true,
-              fillColor: AVRColors.backgroundLight,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
+              prefixIcon: const Icon(Icons.phone_android_rounded, size: 19, color: AVRColors.primaryGreen),
             ),
-            validator: (v) => (v == null || v.trim().length < 10) ? AppStrings.get('val_phone_required', language) : null,
+            validator: (v) =>
+                (v == null || v.trim().length < 10) ? AppStrings.get('val_phone_required', language) : null,
           ),
           const SizedBox(height: 12),
-
-          // 6-digit PIN Field
           TextFormField(
+            key: const Key('farmer_pin_field'),
             controller: _farmerPinCtrl,
             keyboardType: TextInputType.number,
             maxLength: 6,
@@ -523,159 +513,118 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               labelText: AppStrings.get('security_pin', language),
               hintText: '123456',
               counterText: '',
-              prefixIcon: const Icon(Icons.pin_rounded, size: 20, color: AVRColors.forestGreen),
+              prefixIcon: const Icon(Icons.pin_rounded, size: 19, color: AVRColors.primaryGreen),
               suffixIcon: IconButton(
                 icon: Icon(_obscurePin ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18),
                 onPressed: () => setState(() => _obscurePin = !_obscurePin),
               ),
-              filled: true,
-              fillColor: AVRColors.backgroundLight,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
             ),
-            validator: (v) => (v == null || v.trim().length < 4) ? AppStrings.get('val_pin_exact_6', language) : null,
+            validator: (v) =>
+                (v == null || v.trim().length < 4) ? AppStrings.get('val_pin_exact_6', language) : null,
           ),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              TextButton(
-                onPressed: () => context.go('/register'),
-                style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
-                child: Text(AppStrings.get('create_farmer_account', language), style: const TextStyle(color: AVRColors.forestGreen, fontWeight: FontWeight.bold, fontSize: 12)),
-              ),
-              TextButton(
-                onPressed: () => context.go('/forgot-password'),
-                style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
-                child: Text(AppStrings.get('forgot_pin', language), style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Submit Button
+          const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
-            height: 48,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AVRColors.forestGreen,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                elevation: 0,
-              ),
-              onPressed: _isLoading ? null : _loginFarmer,
-              child: _isLoading
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : Text('${AppStrings.get('sign_in_button', language)} 🌱', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
+              runSpacing: 2,
+              children: [
+                TextButton(
+                  onPressed: () => context.go('/register'),
+                  child: Text(AppStrings.get('create_farmer_account', language), style: const TextStyle(fontSize: 12.5)),
+                ),
+                TextButton(
+                  onPressed: () => context.go('/forgot-password'),
+                  child: Text(AppStrings.get('forgot_pin', language), style: const TextStyle(fontSize: 12.5)),
+                ),
+              ],
             ),
+          ),
+          const SizedBox(height: 12),
+          PrimaryButton(
+            label: AppStrings.get('sign_in_button', language),
+            icon: Icons.login_rounded,
+            isLoading: _isLoading,
+            fullWidth: true,
+            onPressed: _loginFarmer,
           ),
         ],
       ),
     );
   }
 
-  // ── Nursery/Staff Form (Email + Password) ───────────────────────────────────
-  Widget _buildOwnerForm() {
-    final language = ref.watch(appLanguageProvider);
-
+  Widget _buildOwnerForm(AppLanguage language) {
     return Form(
       key: _formKeyOwner,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.storefront_rounded, size: 18, color: AVRColors.terracotta),
-              const SizedBox(width: 6),
-              Text(
-                AppStrings.get('nursery_sign_in_title', language),
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AVRColors.textPrimary),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AVRColors.terracottaSurface,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Text(
-                  'Operations',
-                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AVRColors.terracotta),
-                ),
-              ),
-            ],
+          Text(
+            AppStrings.get('nursery_sign_in_title', language),
+            style: AVRTextStyles.titleMedium,
           ),
           const SizedBox(height: 2),
           Text(
             AppStrings.get('nursery_sign_in_sub', language),
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            style: AVRTextStyles.bodySmall.copyWith(color: AVRColors.enterpriseTextSecondary),
           ),
-          const SizedBox(height: 14),
-
-          // Email Field
+          const SizedBox(height: 16),
           TextFormField(
+            key: const Key('owner_email_field'),
             controller: _ownerEmailCtrl,
             keyboardType: TextInputType.emailAddress,
             decoration: InputDecoration(
               labelText: AppStrings.get('email_address', language),
               hintText: 'owner@avrnursery.com',
-              prefixIcon: const Icon(Icons.alternate_email_rounded, size: 20, color: AVRColors.terracotta),
-              filled: true,
-              fillColor: AVRColors.backgroundLight,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
+              prefixIcon: const Icon(Icons.alternate_email_rounded, size: 19, color: AVRColors.primaryGreen),
             ),
             validator: (v) => (v == null || v.trim().isEmpty) ? AppStrings.get('val_email_required', language) : null,
           ),
           const SizedBox(height: 12),
-
-          // Password Field
           TextFormField(
+            key: const Key('owner_password_field'),
             controller: _ownerPasswordCtrl,
             obscureText: _obscurePassword,
             decoration: InputDecoration(
               labelText: AppStrings.get('password', language),
               hintText: 'Admin@123456',
-              prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20, color: AVRColors.terracotta),
+              prefixIcon: const Icon(Icons.lock_outline_rounded, size: 19, color: AVRColors.primaryGreen),
               suffixIcon: IconButton(
                 icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18),
                 onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
               ),
-              filled: true,
-              fillColor: AVRColors.backgroundLight,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade200)),
             ),
             validator: (v) => (v == null || v.trim().isEmpty) ? AppStrings.get('val_password_required', language) : null,
           ),
-
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: () => context.go('/forgot-password'),
-              style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
-              child: Text(AppStrings.get('forgot_password', language), style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
+              runSpacing: 2,
+              children: [
+                TextButton(
+                  onPressed: () => context.go('/register'),
+                  child: const Text('Register Nursery', style: TextStyle(fontSize: 12.5)),
+                ),
+                TextButton(
+                  onPressed: () => context.go('/forgot-password'),
+                  child: Text(AppStrings.get('forgot_password', language), style: const TextStyle(fontSize: 12.5)),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 12),
-
-          // Submit Button
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AVRColors.terracotta,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                elevation: 0,
-              ),
-              onPressed: _isLoading ? null : _loginOwner,
-              child: _isLoading
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : Text('${AppStrings.get('sign_in_button', language)} 🏢', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-            ),
+          PrimaryButton(
+            label: AppStrings.get('sign_in_button', language),
+            icon: Icons.verified_user_outlined,
+            isLoading: _isLoading,
+            fullWidth: true,
+            onPressed: _loginOwner,
           ),
         ],
       ),

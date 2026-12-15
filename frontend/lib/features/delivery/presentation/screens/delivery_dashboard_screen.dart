@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/data/avr_repositories.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/language_selector_dialog.dart';
+import '../../../../core/widgets/enterprise_components.dart';
 import '../../../auth/data/providers/auth_provider.dart';
 
 class DeliveryDashboardScreen extends ConsumerStatefulWidget {
@@ -18,6 +18,7 @@ class DeliveryDashboardScreen extends ConsumerStatefulWidget {
 class _DeliveryDashboardScreenState extends ConsumerState<DeliveryDashboardScreen> {
   bool _isLoading = true;
   String? _error;
+  String _statusFilter = 'all';
   List<Map<String, dynamic>> _deliveries = [];
 
   @override
@@ -55,13 +56,16 @@ class _DeliveryDashboardScreenState extends ConsumerState<DeliveryDashboardScree
       await _loadDeliveries();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Delivery marked ${nextStatus.replaceAll('_', ' ')}'), backgroundColor: AVRColors.forestGreen),
+          SnackBar(
+            content: Text('Delivery marked ${nextStatus.replaceAll('_', ' ')}'),
+            backgroundColor: AVRColors.primaryGreen,
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Update failed: $e'), backgroundColor: AVRColors.danger),
+          SnackBar(content: Text('Update failed: $e'), backgroundColor: AVRColors.error),
         );
       }
     }
@@ -73,20 +77,17 @@ class _DeliveryDashboardScreenState extends ConsumerState<DeliveryDashboardScree
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Confirm Delivery (POD)'),
-        content: TextField(
+        content: CustomTextField(
           controller: notesCtrl,
-          decoration: const InputDecoration(
-            labelText: 'Proof of Delivery Notes',
-            hintText: 'Handed over healthy seedlings at farm gate',
-          ),
+          label: 'Proof of Delivery Notes',
+          hint: 'Handed over healthy seedlings at farm gate',
           maxLines: 2,
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AVRColors.forestGreen, foregroundColor: Colors.white),
+          PrimaryButton(
+            label: 'Complete Delivery',
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Complete Delivery'),
           ),
         ],
       ),
@@ -101,13 +102,13 @@ class _DeliveryDashboardScreenState extends ConsumerState<DeliveryDashboardScree
         await _loadDeliveries();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Delivery marked completed'), backgroundColor: AVRColors.success),
+            const SnackBar(content: Text('Delivery marked as completed'), backgroundColor: AVRColors.success),
           );
         }
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed: $e'), backgroundColor: AVRColors.danger),
+            SnackBar(content: Text('Failed: $e'), backgroundColor: AVRColors.error),
           );
         }
       }
@@ -124,20 +125,21 @@ class _DeliveryDashboardScreenState extends ConsumerState<DeliveryDashboardScree
         title: const Text('Report Failed Delivery'),
         content: Form(
           key: formKey,
-          child: TextFormField(
+          child: CustomTextField(
             controller: reasonCtrl,
-            decoration: const InputDecoration(labelText: 'Failure Reason *', hintText: 'Customer unreachable / gate closed'),
+            label: 'Failure Reason *',
+            hint: 'Customer unreachable / gate closed',
             validator: (v) => (v?.trim().length ?? 0) < 3 ? 'Enter reason' : null,
           ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AVRColors.danger, foregroundColor: Colors.white),
+          PrimaryButton(
+            label: 'Mark Failed',
+            backgroundColor: AVRColors.error,
             onPressed: () {
               if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
             },
-            child: const Text('Mark Failed'),
           ),
         ],
       ),
@@ -149,7 +151,7 @@ class _DeliveryDashboardScreenState extends ConsumerState<DeliveryDashboardScree
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed: $e'), backgroundColor: AVRColors.danger),
+            SnackBar(content: Text('Failed: $e'), backgroundColor: AVRColors.error),
           );
         }
       }
@@ -170,7 +172,7 @@ class _DeliveryDashboardScreenState extends ConsumerState<DeliveryDashboardScree
             content: Text(
               riders.isEmpty
                   ? 'No delivery_agent staff found. Add a delivery rider in Employees first.'
-                  : 'No confirmed/packed orders awaiting dispatch.',
+                  : 'No confirmed or packed orders awaiting dispatch.',
             ),
           ),
         );
@@ -217,9 +219,9 @@ class _DeliveryDashboardScreenState extends ConsumerState<DeliveryDashboardScree
             ),
             actions: [
               TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-              ElevatedButton(
+              PrimaryButton(
+                label: 'Assign & Dispatch',
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Assign & Dispatch'),
               ),
             ],
           ),
@@ -233,7 +235,7 @@ class _DeliveryDashboardScreenState extends ConsumerState<DeliveryDashboardScree
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Assignment error: $e'), backgroundColor: AVRColors.danger),
+          SnackBar(content: Text('Assignment error: $e'), backgroundColor: AVRColors.error),
         );
       }
     }
@@ -254,103 +256,116 @@ class _DeliveryDashboardScreenState extends ConsumerState<DeliveryDashboardScree
     final auth = ref.watch(authStateProvider);
     final canAssign = auth.isOwner || auth.isManager || auth.isStaff;
 
-    return Scaffold(
-      backgroundColor: AVRColors.backgroundLight,
-      appBar: AppBar(
-        title: Text(ref.tr('nursery_delivery_fleet'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AVRColors.textPrimary)),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        actions: [
-          if (canAssign)
-            IconButton(
-              icon: const Icon(Icons.assignment_ind_outlined, color: AVRColors.forestGreen),
-              tooltip: 'Assign Delivery',
-              onPressed: _showAssignDeliveryDialog,
-            ),
-          const LanguageSelectorButton(),
-          IconButton(
-            icon: const Icon(Icons.refresh, color: AVRColors.forestGreen),
-            onPressed: _loadDeliveries,
-          ),
-        ],
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+    final assignedCount = _deliveries.where((d) => d['status'] == 'assigned').length;
+    final inTransitCount = _deliveries.where((d) => ['picked_up', 'in_transit'].contains(d['status'])).length;
+    final deliveredCount = _deliveries.where((d) => d['status'] == 'delivered').length;
+    final failedCount = _deliveries.where((d) => d['status'] == 'failed').length;
+
+    final filtered = _statusFilter == 'all'
+        ? _deliveries
+        : _deliveries.where((d) => (d['status'] ?? '').toString() == _statusFilter).toList();
+
+    return RefreshIndicator(
+      color: AVRColors.primaryGreen,
+      onRefresh: _loadDeliveries,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: EnterprisePageContainer(
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                margin: const EdgeInsets.all(16),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: AVRColors.primaryGradient,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
+              SectionHeader(
+                title: ref.tr('nursery_delivery_fleet'),
+                subtitle: auth.isDeliveryAgent
+                    ? 'Assigned deliveries for ${auth.fullName.isNotEmpty ? auth.fullName : 'Delivery Rider'}'
+                    : 'Fleet dispatch tracking, rider assignments & POD completion',
+                trailing: Wrap(
+                  spacing: 8,
                   children: [
-                    const CircleAvatar(
-                      backgroundColor: Colors.white,
-                      radius: 24,
-                      child: Icon(Icons.two_wheeler, color: AVRColors.forestGreen, size: 28),
+                    OutlinedButton.icon(
+                      onPressed: _loadDeliveries,
+                      icon: const Icon(Icons.refresh_rounded, size: 17),
+                      label: const Text('Refresh'),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            auth.isDeliveryAgent
-                                ? 'Rider: ${auth.fullName.isNotEmpty ? auth.fullName : 'Delivery Partner'}'
-                                : 'Fleet Dispatch Console (${auth.role?.toUpperCase() ?? 'STAFF'})',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${_deliveries.length} Active & Recent Deliveries',
-                            style: const TextStyle(color: Colors.white70, fontSize: 12),
-                          ),
-                        ],
+                    if (canAssign)
+                      PrimaryButton(
+                        label: 'Assign Rider',
+                        icon: Icons.assignment_ind_outlined,
+                        onPressed: _showAssignDeliveryDialog,
                       ),
-                    ),
                   ],
                 ),
               ),
-              Expanded(
-                child: _isLoading
-                    ? const Center(child: CircularProgressIndicator(color: AVRColors.forestGreen))
-                    : _error != null
-                        ? Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(_error!, textAlign: TextAlign.center),
-                                const SizedBox(height: 8),
-                                ElevatedButton(onPressed: _loadDeliveries, child: const Text('Retry')),
-                              ],
-                            ),
-                          )
-                        : _deliveries.isEmpty
-                            ? RefreshIndicator(
-                                onRefresh: _loadDeliveries,
-                                child: ListView(
-                                  children: const [
-                                    SizedBox(height: 80),
-                                    Icon(Icons.local_shipping_outlined, size: 54, color: Colors.grey),
-                                    SizedBox(height: 12),
-                                    Center(child: Text('No deliveries assigned yet.', style: TextStyle(fontWeight: FontWeight.w600))),
-                                  ],
-                                ),
-                              )
-                            : RefreshIndicator(
-                                onRefresh: _loadDeliveries,
-                                child: ListView.separated(
-                                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                                  itemCount: _deliveries.length,
-                                  separatorBuilder: (_, __) => const SizedBox(height: 14),
-                                  itemBuilder: (context, index) => _buildDeliveryCard(_deliveries[index]),
-                                ),
-                              ),
+              const SizedBox(height: 16),
+
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final cols = constraints.maxWidth >= 900 ? 4 : 2;
+                  return GridView.count(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisCount: cols,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: constraints.maxWidth >= 900 ? 2.1 : 1.9,
+                    children: [
+                      DashboardStatCard(title: 'Assigned', value: '$assignedCount', icon: Icons.assignment_outlined),
+                      DashboardStatCard(
+                        title: 'In Transit',
+                        value: '$inTransitCount',
+                        icon: Icons.local_shipping_outlined,
+                        accentColor: AVRColors.terracotta,
+                      ),
+                      DashboardStatCard(
+                        title: 'Delivered',
+                        value: '$deliveredCount',
+                        icon: Icons.done_all_rounded,
+                        accentColor: AVRColors.success,
+                      ),
+                      DashboardStatCard(
+                        title: 'Failed',
+                        value: '$failedCount',
+                        icon: Icons.error_outline_rounded,
+                        accentColor: AVRColors.error,
+                      ),
+                    ],
+                  );
+                },
               ),
+              const SizedBox(height: 16),
+
+              FilterBar<String>(
+                selected: _statusFilter,
+                options: const [
+                  FilterOption(value: 'all', label: 'All'),
+                  FilterOption(value: 'assigned', label: 'Assigned'),
+                  FilterOption(value: 'picked_up', label: 'Picked Up'),
+                  FilterOption(value: 'in_transit', label: 'In Transit'),
+                  FilterOption(value: 'delivered', label: 'Delivered'),
+                  FilterOption(value: 'failed', label: 'Failed'),
+                ],
+                onSelected: (v) => setState(() => _statusFilter = v),
+              ),
+              const SizedBox(height: 16),
+
+              if (_isLoading)
+                const Padding(
+                  padding: EdgeInsets.all(40),
+                  child: LoadingStateWidget(message: 'Loading deliveries...'),
+                )
+              else if (_error != null)
+                ErrorStateWidget(message: _error!, onRetry: _loadDeliveries)
+              else if (filtered.isEmpty)
+                const EmptyStateWidget(
+                  icon: Icons.local_shipping_outlined,
+                  title: 'No deliveries found',
+                  subtitle: 'Assigned shipments and delivery routes will appear here.',
+                )
+              else
+                Column(
+                  children: filtered.map(_buildDeliveryCard).toList(),
+                ),
+              const SizedBox(height: 32),
             ],
           ),
         ),
@@ -372,102 +387,83 @@ class _DeliveryDashboardScreenState extends ConsumerState<DeliveryDashboardScree
     final isDelivered = status == 'delivered';
     final isFailed = status == 'failed';
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8)],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(orderNumber, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AVRColors.forestGreen)),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: isDelivered
-                      ? AVRColors.forestGreenSurface
-                      : (isFailed ? Colors.red.shade50 : AVRColors.terracottaSurface),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  status.toUpperCase().replaceAll('_', ' '),
-                  style: TextStyle(
-                    color: isDelivered ? AVRColors.forestGreen : (isFailed ? AVRColors.danger : AVRColors.terracotta),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 11,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(customerName.isEmpty ? 'Customer' : customerName, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-          if (phone.isNotEmpty) Text(phone, style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
-          const SizedBox(height: 6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.location_on_outlined, size: 16, color: Colors.grey),
-              const SizedBox(width: 4),
-              Expanded(child: Text(address, style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700))),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Amount: ₹${amount.toStringAsFixed(0)} • $paymentMethod ($paymentStatus)',
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AVRColors.forestGreenDark),
-          ),
-          const Divider(height: 20),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (phone.isNotEmpty)
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.phone, size: 16),
-                  label: const Text('Call'),
-                  onPressed: () => launchUrl(Uri.parse('tel:${phone.replaceAll(' ', '')}')),
-                ),
-              if (orderId.isNotEmpty)
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.map_outlined, size: 16),
-                  label: const Text('Track'),
-                  onPressed: () => context.push('/deliveries/$orderId/track'),
-                ),
-              if (status == 'assigned')
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: AVRColors.warning, foregroundColor: Colors.white),
-                  onPressed: () => _updateStatus(deliveryId, 'picked_up'),
-                  child: const Text('Mark Picked Up'),
-                ),
-              if (status == 'picked_up' || status == 'assigned')
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: AVRColors.terracotta, foregroundColor: Colors.white),
-                  onPressed: () => _updateStatus(deliveryId, 'in_transit'),
-                  child: const Text('In Transit'),
-                ),
-              if (!isDelivered && !isFailed) ...[
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: AVRColors.forestGreen, foregroundColor: Colors.white),
-                  icon: const Icon(Icons.check_circle_outline, size: 16),
-                  label: const Text('Delivered'),
-                  onPressed: () => _markDelivered(deliveryId),
-                ),
-                TextButton(
-                  style: TextButton.styleFrom(foregroundColor: AVRColors.danger),
-                  onPressed: () => _markFailed(deliveryId),
-                  child: const Text('Mark Failed'),
-                ),
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(orderNumber, style: AVRTextStyles.titleMedium.copyWith(color: AVRColors.primaryGreen)),
+                StatusBadge(status: status),
               ],
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(height: 8),
+            Text(customerName.isEmpty ? 'Customer' : customerName, style: AVRTextStyles.titleSmall),
+            if (phone.isNotEmpty)
+              Text(phone, style: AVRTextStyles.bodySmall.copyWith(color: AVRColors.enterpriseTextSecondary)),
+            const SizedBox(height: 6),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.location_on_outlined, size: 16, color: AVRColors.enterpriseTextSecondary),
+                const SizedBox(width: 4),
+                Expanded(child: Text(address, style: AVRTextStyles.bodySmall)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Amount: ₹${amount.toStringAsFixed(0)} • $paymentMethod ($paymentStatus)',
+              style: AVRTextStyles.labelLarge.copyWith(color: AVRColors.deepEmerald),
+            ),
+            const Divider(height: 20),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (phone.isNotEmpty)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.phone_outlined, size: 16),
+                    label: const Text('Call Customer'),
+                    onPressed: () => launchUrl(Uri.parse('tel:${phone.replaceAll(' ', '')}')),
+                  ),
+                if (orderId.isNotEmpty)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.map_outlined, size: 16),
+                    label: const Text('Live Track'),
+                    onPressed: () => context.push('/deliveries/$orderId/track'),
+                  ),
+                if (status == 'assigned')
+                  PrimaryButton(
+                    label: 'Mark Picked Up',
+                    backgroundColor: AVRColors.warning,
+                    onPressed: () => _updateStatus(deliveryId, 'picked_up'),
+                  ),
+                if (status == 'picked_up' || status == 'assigned')
+                  PrimaryButton(
+                    label: 'In Transit',
+                    backgroundColor: AVRColors.terracotta,
+                    onPressed: () => _updateStatus(deliveryId, 'in_transit'),
+                  ),
+                if (!isDelivered && !isFailed) ...[
+                  PrimaryButton(
+                    label: 'Mark Delivered',
+                    icon: Icons.check_circle_outline,
+                    onPressed: () => _markDelivered(deliveryId),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(foregroundColor: AVRColors.error),
+                    onPressed: () => _markFailed(deliveryId),
+                    child: const Text('Report Failed'),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

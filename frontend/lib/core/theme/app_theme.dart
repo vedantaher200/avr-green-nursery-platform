@@ -1,72 +1,83 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// AVRGREEN Design System — Botanical Material 3 Theme
-// Color Palette: Forest Green, Terracotta, Sage Green
+// AVRGREEN Enterprise Design System — Theme & Tokens
 // ─────────────────────────────────────────────────────────────────────────────
 
 class AVRColors {
   AVRColors._();
 
-  // Primary — Deep Forest Green (#1F5D3A)
-  static const Color forestGreen = Color(0xFF1F5D3A);
-  static const Color forestGreenLight = Color(0xFF2C7D4E);
-  static const Color forestGreenDark = Color(0xFF133B25);
-  static const Color forestGreenSurface = Color(0xFFEAF5EE);
+  // Enterprise Brand Identity Tokens
+  static const Color deepEmerald = Color(0xFF123D32);
+  static const Color primaryGreen = Color(0xFF176B52);
+  static const Color accentSage = Color(0xFFA5BFA8);
+  static const Color warmIvory = Color(0xFFF7F8F3);
+  static const Color whiteSurface = Color(0xFFFFFFFF);
+  static const Color enterpriseTextPrimary = Color(0xFF172B24);
+  static const Color enterpriseTextSecondary = Color(0xFF738078);
+  static const Color enterpriseBorder = Color(0xFFE5EBE5);
+  static const Color enterpriseGreenSurface = Color(0xFFEBF3EF);
 
-  // Secondary — Warm Terracotta (#C9713D)
+  // Preserved Legacy Brand Tokens (backwards compatibility with existing modules & tests)
+  static const Color forestGreen = Color(0xFF1F5D3A);
+  static const Color forestGreenLight = Color(0xFF176B52);
+  static const Color forestGreenDark = Color(0xFF123D32);
+  static const Color forestGreenSurface = Color(0xFFEBF3EF);
+
   static const Color terracotta = Color(0xFFC9713D);
   static const Color terracottaLight = Color(0xFFDC8654);
   static const Color terracottaDark = Color(0xFFA65626);
   static const Color terracottaSurface = Color(0xFFFDF2EC);
 
-  // Accent — Soft Sage (#A8C5A0)
   static const Color sage = Color(0xFFA8C5A0);
   static const Color sageLight = Color(0xFFC0D7BA);
-  static const Color sageSurface = Color(0xFFF3F7F2);
+  static const Color sageSurface = Color(0xFFF1F4EE);
 
-  // Neutrals
-  static const Color backgroundLight = Color(0xFFF8FAF9);
-  static const Color backgroundDark = Color(0xFF0F1F1A);
+  // Neutral Surfaces & Text
+  static const Color backgroundLight = Color(0xFFF7F8F3);
+  static const Color backgroundDark = Color(0xFF0E1A16);
   static const Color surfaceLight = Color(0xFFFFFFFF);
-  static const Color surfaceDark = Color(0xFF1A2E27);
+  static const Color surfaceDark = Color(0xFF15251F);
   static const Color cardLight = Color(0xFFFFFFFF);
-  static const Color cardDark = Color(0xFF1E3329);
+  static const Color cardDark = Color(0xFF1A2D26);
 
-  // Status Colors (Master Prompt Section 32)
+  // Accessible Status Colors
   static const Color success = Color(0xFF3C9A5F);
   static const Color warning = Color(0xFFD98E27);
   static const Color error = Color(0xFFB84C3C);
   static const Color danger = error;
-  static const Color info = Color(0xFF2980B9);
+  static const Color info = Color(0xFF2563EB);
 
-  // Golden Accent — Promotional & High-Trust Ratings
+  // Golden Accent
   static const Color goldAccent = Color(0xFFE5B548);
   static const Color goldDark = Color(0xFFB8860B);
   static const Color goldSurface = Color(0xFFFDF8EB);
 
   // Borders & Dividers
-  static const Color borderSubtle = Color(0xFFE2EBE5);
+  static const Color borderSubtle = Color(0xFFE5EBE5);
+  static const Color borderDark = Color(0xFF294037);
   static const Color borderPromotional = Color(0xFFF2CA68);
 
-  // Text
-  static const Color textPrimary = Color(0xFF0F1F1A);
-  static const Color textSecondary = Color(0xFF5B7168);
-  static const Color textDisabled = Color(0xFFADC1BA);
-  static const Color textOnDark = Color(0xFFF0F7F4);
+  // Typography Colors
+  static const Color textPrimary = Color(0xFF172B24);
+  static const Color textSecondary = Color(0xFF738078);
+  static const Color textDisabled = Color(0xFFA0ACA4);
+  static const Color textOnDark = Color(0xFFF0F5F2);
 
-  // Gradients
+  // Subtle Enterprise Surfaces / Gradients (restrained usage)
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [forestGreen, forestGreenLight],
+    colors: [deepEmerald, primaryGreen],
   );
 
   static const LinearGradient heroGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [forestGreenDark, forestGreen],
+    colors: [deepEmerald, primaryGreen],
   );
 
   static const LinearGradient terracottaGradient = LinearGradient(
@@ -78,258 +89,297 @@ class AVRColors {
   static const LinearGradient sageGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [sage, sageLight],
+    colors: [accentSage, sageLight],
   );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Text Styles
+// Theme Mode Persistence (Light Default + Clean Dark Toggle)
+// ─────────────────────────────────────────────────────────────────────────────
+class ThemeModeNotifier extends StateNotifier<ThemeMode> {
+  ThemeModeNotifier([super.initial = ThemeMode.light]);
+
+  static const _prefKey = 'avrgreen_theme_mode';
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    state = mode;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefKey, mode.name);
+    } catch (_) {}
+  }
+
+  Future<void> toggle() async {
+    await setThemeMode(state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
+  }
+}
+
+final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>(
+  (ref) => ThemeModeNotifier(ThemeMode.light),
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Typography Hierarchy
 // ─────────────────────────────────────────────────────────────────────────────
 class AVRTextStyles {
   AVRTextStyles._();
 
-  static TextStyle get displayLarge => GoogleFonts.outfit(
-        fontSize: 57,
+  static TextStyle get displayLarge => GoogleFonts.plusJakartaSans(
+        fontSize: 40,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.5,
+      );
+  static TextStyle get displayMedium => GoogleFonts.plusJakartaSans(
+        fontSize: 32,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.35,
+      );
+  static TextStyle get headlineLarge => GoogleFonts.plusJakartaSans(
+        fontSize: 28,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.25,
       );
-  static TextStyle get displayMedium => GoogleFonts.outfit(
-        fontSize: 45,
-        fontWeight: FontWeight.w600,
+  static TextStyle get headlineMedium => GoogleFonts.plusJakartaSans(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.15,
       );
-  static TextStyle get headlineLarge => GoogleFonts.outfit(
-        fontSize: 32,
+  static TextStyle get headlineSmall => GoogleFonts.plusJakartaSans(
+        fontSize: 19,
         fontWeight: FontWeight.w700,
       );
-  static TextStyle get headlineMedium => GoogleFonts.outfit(
-        fontSize: 28,
+  static TextStyle get titleLarge => GoogleFonts.plusJakartaSans(
+        fontSize: 18,
         fontWeight: FontWeight.w600,
       );
-  static TextStyle get headlineSmall => GoogleFonts.outfit(
-        fontSize: 24,
+  static TextStyle get titleMedium => GoogleFonts.plusJakartaSans(
+        fontSize: 15.5,
         fontWeight: FontWeight.w600,
-      );
-  static TextStyle get titleLarge => GoogleFonts.outfit(
-        fontSize: 22,
-        fontWeight: FontWeight.w600,
-      );
-  static TextStyle get titleMedium => GoogleFonts.outfit(
-        fontSize: 16,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.15,
-      );
-  static TextStyle get titleSmall => GoogleFonts.outfit(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
         letterSpacing: 0.1,
       );
-  static TextStyle get bodyLarge => GoogleFonts.outfit(
-        fontSize: 16,
-        fontWeight: FontWeight.w400,
-        letterSpacing: 0.5,
+  static TextStyle get titleSmall => GoogleFonts.plusJakartaSans(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.1,
       );
-  static TextStyle get bodyMedium => GoogleFonts.outfit(
-        fontSize: 14,
+  static TextStyle get bodyLarge => GoogleFonts.plusJakartaSans(
+        fontSize: 15,
         fontWeight: FontWeight.w400,
-        letterSpacing: 0.25,
       );
-  static TextStyle get bodySmall => GoogleFonts.outfit(
+  static TextStyle get bodyMedium => GoogleFonts.plusJakartaSans(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w400,
+      );
+  static TextStyle get bodySmall => GoogleFonts.plusJakartaSans(
         fontSize: 12,
         fontWeight: FontWeight.w400,
-        letterSpacing: 0.4,
       );
-  static TextStyle get labelLarge => GoogleFonts.outfit(
-        fontSize: 14,
+  static TextStyle get labelLarge => GoogleFonts.plusJakartaSans(
+        fontSize: 13.5,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.1,
       );
-  static TextStyle get labelSmall => GoogleFonts.outfit(
+  static TextStyle get labelSmall => GoogleFonts.plusJakartaSans(
         fontSize: 11,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.5,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.25,
       );
-
-  // KPI Card number style
-  static TextStyle get kpiValue => GoogleFonts.outfit(
-        fontSize: 36,
+  static TextStyle get kpiValue => GoogleFonts.plusJakartaSans(
+        fontSize: 26,
         fontWeight: FontWeight.w700,
-        letterSpacing: -1,
+        letterSpacing: -0.5,
       );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Theme Builder
+// Enterprise Material 3 Theme Builder
 // ─────────────────────────────────────────────────────────────────────────────
 class AVRTheme {
   AVRTheme._();
 
   static ThemeData get lightTheme {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AVRColors.forestGreen,
+      seedColor: AVRColors.primaryGreen,
       brightness: Brightness.light,
-      primary: AVRColors.forestGreen,
+      primary: AVRColors.primaryGreen,
       onPrimary: Colors.white,
-      primaryContainer: AVRColors.forestGreenSurface,
+      primaryContainer: AVRColors.enterpriseGreenSurface,
+      onPrimaryContainer: AVRColors.deepEmerald,
       secondary: AVRColors.terracotta,
       onSecondary: Colors.white,
       secondaryContainer: AVRColors.terracottaSurface,
-      tertiary: AVRColors.sage,
-      surface: AVRColors.surfaceLight,
-      onSurface: AVRColors.textPrimary,
+      tertiary: AVRColors.accentSage,
+      surface: AVRColors.whiteSurface,
+      onSurface: AVRColors.enterpriseTextPrimary,
+      outline: AVRColors.enterpriseBorder,
       error: AVRColors.error,
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      textTheme: _buildTextTheme(AVRColors.textPrimary),
+      scaffoldBackgroundColor: AVRColors.warmIvory,
+      textTheme: _buildTextTheme(AVRColors.enterpriseTextPrimary),
       appBarTheme: AppBarTheme(
-        backgroundColor: Colors.white,
-        foregroundColor: AVRColors.textPrimary,
+        backgroundColor: AVRColors.whiteSurface,
+        foregroundColor: AVRColors.enterpriseTextPrimary,
         elevation: 0,
+        scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        shadowColor: Colors.black.withValues(alpha: 0.05),
-        titleTextStyle:
-            AVRTextStyles.titleLarge.copyWith(color: AVRColors.textPrimary),
+        titleTextStyle: AVRTextStyles.titleLarge.copyWith(color: AVRColors.enterpriseTextPrimary),
       ),
       cardTheme: CardThemeData(
-        color: AVRColors.cardLight,
+        color: AVRColors.whiteSurface,
         elevation: 0,
-        shadowColor: Colors.black.withValues(alpha: 0.06),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shadowColor: Colors.black.withValues(alpha: 0.04),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AVRColors.enterpriseBorder, width: 1),
+        ),
         surfaceTintColor: Colors.transparent,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AVRColors.forestGreen,
+          backgroundColor: AVRColors.primaryGreen,
           foregroundColor: Colors.white,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: AVRTextStyles.labelLarge,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AVRColors.forestGreen,
-          side: const BorderSide(color: AVRColors.forestGreen, width: 1.5),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: AVRTextStyles.labelLarge,
+          foregroundColor: AVRColors.primaryGreen,
+          side: const BorderSide(color: AVRColors.enterpriseBorder, width: 1.2),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AVRColors.forestGreen,
-          textStyle: AVRTextStyles.labelLarge,
+          foregroundColor: AVRColors.primaryGreen,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AVRColors.sageSurface,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        fillColor: AVRColors.whiteSurface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: AVRColors.enterpriseBorder, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE0E8E4), width: 1),
+          borderSide: const BorderSide(color: AVRColors.enterpriseBorder, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AVRColors.forestGreen, width: 2),
+          borderSide: const BorderSide(color: AVRColors.primaryGreen, width: 1.8),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AVRColors.error, width: 1),
         ),
-        labelStyle:
-            AVRTextStyles.bodyMedium.copyWith(color: AVRColors.textSecondary),
-        hintStyle:
-            AVRTextStyles.bodyMedium.copyWith(color: AVRColors.textDisabled),
+        labelStyle: AVRTextStyles.bodyMedium.copyWith(color: AVRColors.enterpriseTextSecondary),
+        hintStyle: AVRTextStyles.bodyMedium.copyWith(color: AVRColors.textDisabled),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: Colors.white,
-        selectedItemColor: AVRColors.forestGreen,
-        unselectedItemColor: AVRColors.textDisabled,
+        backgroundColor: AVRColors.whiteSurface,
+        selectedItemColor: AVRColors.primaryGreen,
+        unselectedItemColor: AVRColors.enterpriseTextSecondary,
         elevation: 0,
         type: BottomNavigationBarType.fixed,
       ),
-      navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: AVRColors.forestGreenDark,
-        selectedIconTheme: const IconThemeData(color: Colors.white, size: 24),
-        unselectedIconTheme:
-            IconThemeData(color: Colors.white.withValues(alpha: 0.5), size: 24),
-        selectedLabelTextStyle:
-            AVRTextStyles.labelSmall.copyWith(color: Colors.white),
-        unselectedLabelTextStyle:
-            AVRTextStyles.labelSmall.copyWith(color: Colors.white54),
-        indicatorColor: AVRColors.forestGreenLight,
-        useIndicator: true,
-      ),
       chipTheme: ChipThemeData(
-        backgroundColor: AVRColors.forestGreenSurface,
-        selectedColor: AVRColors.forestGreen,
-        labelStyle: AVRTextStyles.labelSmall,
-        side: BorderSide.none,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        backgroundColor: AVRColors.whiteSurface,
+        selectedColor: AVRColors.enterpriseGreenSurface,
+        labelStyle: AVRTextStyles.labelSmall.copyWith(color: AVRColors.enterpriseTextPrimary),
+        side: const BorderSide(color: AVRColors.enterpriseBorder),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       dividerTheme: const DividerThemeData(
-        color: Color(0xFFEEF2F0),
+        color: AVRColors.enterpriseBorder,
         thickness: 1,
         space: 1,
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AVRColors.forestGreen,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: AVRColors.primaryGreen,
         foregroundColor: Colors.white,
-        elevation: 4,
-        shape: CircleBorder(),
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      scaffoldBackgroundColor: AVRColors.backgroundLight,
       dialogTheme: DialogThemeData(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        elevation: 8,
+        backgroundColor: AVRColors.whiteSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 4,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AVRColors.textPrimary,
-        contentTextStyle:
-            AVRTextStyles.bodyMedium.copyWith(color: Colors.white),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        backgroundColor: AVRColors.deepEmerald,
+        contentTextStyle: AVRTextStyles.bodyMedium.copyWith(color: Colors.white),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         behavior: SnackBarBehavior.floating,
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: AVRColors.primaryGreen,
+        unselectedLabelColor: AVRColors.enterpriseTextSecondary,
+        indicatorColor: AVRColors.primaryGreen,
+        dividerColor: AVRColors.enterpriseBorder,
       ),
     );
   }
 
   static ThemeData get darkTheme {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AVRColors.forestGreen,
+      seedColor: AVRColors.primaryGreen,
       brightness: Brightness.dark,
-      primary: AVRColors.forestGreenLight,
+      primary: const Color(0xFF289673),
       onPrimary: Colors.white,
+      primaryContainer: const Color(0xFF1A3A2F),
       surface: AVRColors.surfaceDark,
       onSurface: AVRColors.textOnDark,
+      outline: AVRColors.borderDark,
+      error: const Color(0xFFE06C5A),
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      textTheme: _buildTextTheme(AVRColors.textOnDark),
       scaffoldBackgroundColor: AVRColors.backgroundDark,
+      textTheme: _buildTextTheme(AVRColors.textOnDark),
       cardTheme: CardThemeData(
         color: AVRColors.cardDark,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AVRColors.borderDark, width: 1),
+        ),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AVRColors.surfaceDark,
         foregroundColor: AVRColors.textOnDark,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: const Color(0xFF192C25),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AVRColors.borderDark),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AVRColors.borderDark),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF289673), width: 1.8),
+        ),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: AVRColors.borderDark,
+        thickness: 1,
+        space: 1,
       ),
     );
   }
@@ -346,11 +396,9 @@ class AVRTheme {
       titleSmall: AVRTextStyles.titleSmall.copyWith(color: baseColor),
       bodyLarge: AVRTextStyles.bodyLarge.copyWith(color: baseColor),
       bodyMedium: AVRTextStyles.bodyMedium.copyWith(color: baseColor),
-      bodySmall: AVRTextStyles.bodySmall
-          .copyWith(color: baseColor.withValues(alpha: 0.7)),
+      bodySmall: AVRTextStyles.bodySmall.copyWith(color: baseColor.withValues(alpha: 0.72)),
       labelLarge: AVRTextStyles.labelLarge.copyWith(color: baseColor),
-      labelSmall: AVRTextStyles.labelSmall
-          .copyWith(color: baseColor.withValues(alpha: 0.7)),
+      labelSmall: AVRTextStyles.labelSmall.copyWith(color: baseColor.withValues(alpha: 0.72)),
     );
   }
 }

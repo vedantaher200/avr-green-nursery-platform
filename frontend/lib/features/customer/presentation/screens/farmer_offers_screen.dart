@@ -24,25 +24,24 @@ class _FarmerOffersScreenState extends ConsumerState<FarmerOffersScreen> {
     final offersAsync = ref.watch(marketplaceOffersProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8F5),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.local_offer_rounded, color: AVRColors.forestGreen, size: 20),
-            SizedBox(width: 8),
+            const Icon(Icons.local_offer_rounded, color: AVRColors.primaryGreen, size: 20),
+            const SizedBox(width: 8),
             Text(
               ref.tr('farmer_offers_title'),
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5, color: AVRColors.forestGreenDark),
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5),
             ),
           ],
         ),
-        backgroundColor: Colors.white,
         elevation: 0,
         actions: [
           const LanguageSelectorButton(),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: AVRColors.forestGreen),
+            icon: const Icon(Icons.refresh_rounded, color: AVRColors.primaryGreen),
             tooltip: ref.tr('refresh_offers'),
             onPressed: () => ref.invalidate(marketplaceOffersProvider),
           ),

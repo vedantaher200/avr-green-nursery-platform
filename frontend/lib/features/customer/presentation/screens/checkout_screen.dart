@@ -165,12 +165,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final cart = ref.watch(cartProvider);
 
     return Scaffold(
-      backgroundColor: AVRColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(ref.tr('checkout'),
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: Colors.white,
-        foregroundColor: AVRColors.textPrimary,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         elevation: 0,
         actions: const [
           LanguageSelectorButton(),

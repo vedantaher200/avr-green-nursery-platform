@@ -1,20 +1,20 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/avr_widgets.dart';
 import '../../../../core/data/avr_repositories.dart';
 import '../../../../core/localization/app_strings.dart';
-import '../../../auth/data/providers/auth_provider.dart';
-import '../../../order/data/providers/order_provider.dart';
-import '../../../inventory/data/providers/owner_inventory_provider.dart';
-import '../../../customer/data/providers/offers_provider.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/enterprise_components.dart';
 import '../../../../core/widgets/realtime_calendar_widget.dart';
+import '../../../auth/data/providers/auth_provider.dart';
+import '../../../customer/data/providers/offers_provider.dart';
+import '../../../inventory/data/providers/owner_inventory_provider.dart';
+import '../../../order/data/providers/order_provider.dart';
 
-// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
-// Dashboard Screen Ã¢â‚¬â€ Mobile-First Nursery Business Dashboard (Connected to Backend)
-// Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+// ─────────────────────────────────────────────────────────────────────────────
+// Enterprise Dashboard Screen — Real-Time KPIs, Sales Chart & Operations Overview
+// ─────────────────────────────────────────────────────────────────────────────
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -26,579 +26,795 @@ class DashboardScreen extends ConsumerStatefulWidget {
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   String _selectedRange = 'month';
   Map<String, dynamic>? _filteredReport;
+  List<Map<String, dynamic>> _salesSeries = [];
+  List<Map<String, dynamic>> _lowStockItems = [];
+  int _pendingDeliveriesCount = 0;
   bool _loadingReport = false;
+  String? _reportError;
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(_loadFilteredReport);
+    Future.microtask(_loadDashboardData);
   }
 
-  Future<void> _loadFilteredReport() async {
+  Future<void> _loadDashboardData() async {
     final role = ref.read(authStateProvider).role ?? 'customer';
     if (role == 'customer' || role == 'delivery_agent') return;
-    if (mounted) setState(() => _loadingReport = true);
+    if (mounted) {
+      setState(() {
+        _loadingReport = true;
+        _reportError = null;
+      });
+    }
     try {
-      final data = await ref.read(reportRepositoryProvider).dashboard(range: _selectedRange);
-      if (mounted) setState(() => _filteredReport = data);
-    } catch (_) {
-      // Keep provider state if call fails
-    } finally {
-      if (mounted) setState(() => _loadingReport = false);
+      final reportRepo = ref.read(reportRepositoryProvider);
+      final invRepo = ref.read(inventoryRepositoryProvider);
+      final delivRepo = ref.read(deliveryRepositoryProvider);
+
+      final futures = await Future.wait<dynamic>([
+        if (role != 'staff')
+          reportRepo.dashboard(range: _selectedRange)
+        else
+          ref.read(managementRepositoryProvider).dashboardSnapshot(),
+        if (role != 'staff') reportRepo.sales(range: _selectedRange) else Future.value(<Map<String, dynamic>>[]),
+        invRepo.lowStock(),
+        delivRepo.all(),
+      ]);
+
+      final dash = Map<String, dynamic>.from(futures[0] as Map);
+      final sales = List<Map<String, dynamic>>.from(futures[1] as List);
+      final lowStock = List<Map<String, dynamic>>.from(futures[2] as List);
+      final allDeliveries = List<Map<String, dynamic>>.from(futures[3] as List);
+      final pendingDel = allDeliveries
+          .where((d) => ['assigned', 'picked_up', 'in_transit'].contains((d['status'] ?? '').toString()))
+          .length;
+
+      if (mounted) {
+        setState(() {
+          _filteredReport = dash;
+          _salesSeries = sales;
+          _lowStockItems = lowStock;
+          _pendingDeliveriesCount = pendingDel;
+          _loadingReport = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _reportError = e.toString().replaceFirst('Exception: ', '');
+          _loadingReport = false;
+        });
+      }
     }
   }
+
+  Future<void> _refreshAll() async {
+    ref.invalidate(ordersListProvider);
+    ref.invalidate(ownerOffersProvider);
+    ref.invalidate(ownerInventoryOverviewProvider);
+    ref.invalidate(notificationsProvider);
+    ref.invalidate(deliveriesProvider);
+    await _loadDashboardData();
+  }
+
+  double _numVal(dynamic v) => double.tryParse((v ?? 0).toString()) ?? 0.0;
+  int _intVal(dynamic v) => int.tryParse((v ?? 0).toString()) ?? 0;
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
     final role = authState.role ?? 'customer';
-    final ownerOffersAsync = ref.watch(ownerOffersProvider);
-    final notificationsAsync = ref.watch(notificationsProvider);
-    final unreadCount = notificationsAsync.value
-            ?.where((n) => n['is_read'] != true)
-            .length ??
-        0;
+    final isOpsRole = role != 'customer' && role != 'delivery_agent';
+    final lang = ref.watch(appLanguageProvider);
+    final theme = Theme.of(context);
+    final border = theme.dividerTheme.color ?? AVRColors.enterpriseBorder;
+    final width = MediaQuery.of(context).size.width;
+    final isDesktop = width >= 960;
 
-    return Scaffold(
-      backgroundColor: AVRColors.backgroundLight,
-      body: RefreshIndicator(
-        color: AVRColors.forestGreen,
-        onRefresh: () async {
-          ref.invalidate(reportDashboardProvider);
-          ref.invalidate(ordersListProvider);
-          ref.invalidate(ownerOffersProvider);
-          ref.invalidate(ownerInventoryOverviewProvider);
-          ref.invalidate(notificationsProvider);
-          ref.invalidate(deliveriesProvider);
-          await _loadFilteredReport();
-        },
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 960),
-            child: CustomScrollView(
-              slivers: [
-                // Ã¢â€â‚¬Ã¢â€â‚¬ Mobile-First Header Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
-                SliverAppBar(
-                  expandedHeight: 130,
-                  floating: false,
-                  pinned: true,
-                  elevation: 0,
-                  backgroundColor: Colors.white,
-                  surfaceTintColor: Colors.transparent,
-                  flexibleSpace: FlexibleSpaceBar(
-                    background: Container(
-                      decoration: const BoxDecoration(
-                        gradient: AVRColors.primaryGradient,
+    return RefreshIndicator(
+      color: AVRColors.primaryGreen,
+      onRefresh: _refreshAll,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: EnterprisePageContainer(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // ── Welcome Header & Actions ───────────────────────────────────
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${ref.tr('namaste_greeting')} ${authState.firstName ?? ref.tr('grower_name')}',
+                        style: AVRTextStyles.headlineMedium,
                       ),
-                      padding: const EdgeInsets.fromLTRB(16, 48, 16, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('${ref.tr('namaste_greeting')} ${authState.firstName ?? ref.tr('grower_name')} 🌱',
-                                    style: AVRTextStyles.headlineSmall.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 18,
-                                    ),
-                                  ).animate().fadeIn(duration: 400.ms),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    _getRoleTitle(role, ref.watch(appLanguageProvider)),
-                                    style: AVRTextStyles.bodyMedium.copyWith(color: Colors.white70, fontSize: 13),
-                                  ).animate().fadeIn(delay: 150.ms),
-                                ],
-                              ),
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Stack(
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.notifications_outlined, color: Colors.white, size: 20),
-                                      tooltip: 'Notifications',
-                                      onPressed: () => context.push('/notifications'),
-                                    ),
-                                    if (unreadCount > 0)
-                                      Positioned(
-                                        right: 6,
-                                        top: 6,
-                                        child: Container(
-                                          padding: const EdgeInsets.all(3),
-                                          decoration: const BoxDecoration(
-                                            color: AVRColors.terracotta,
-                                            shape: BoxShape.circle,
-                                          ),
-                                          constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                                          child: Text(
-                                            unreadCount > 9 ? '9+' : '$unreadCount',
-                                            textAlign: TextAlign.center,
-                                            style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                      const SizedBox(height: 2),
+                      Text(
+                        _getRoleSubtitle(role, lang),
+                        style: AVRTextStyles.bodySmall.copyWith(color: AVRColors.enterpriseTextSecondary),
                       ),
-                    ),
+                    ],
                   ),
-                ),
-
-                // Ã¢â€â‚¬Ã¢â€â‚¬ Nursery Quick Action Chips (For Owner / Manager / Staff) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
-                if (role != 'customer' && role != 'delivery_agent') ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _buildQuickActionChip(
-                              icon: Icons.eco_outlined,
-                              label: 'Manage Plants',
-                              color: AVRColors.forestGreen,
-                              onTap: () => context.push('/manage-plants'),
-                            ),
-                            const SizedBox(width: 8),
-                            _buildQuickActionChip(
-                              icon: Icons.people_outline,
-                              label: 'Customers',
-                              color: AVRColors.forestGreenDark,
-                              onTap: () => context.push('/customers'),
-                            ),
-                            const SizedBox(width: 8),
-                            _buildQuickActionChip(
-                              icon: Icons.badge_outlined,
-                              label: 'Employees',
-                              color: AVRColors.terracotta,
-                              onTap: () => context.push('/employees'),
-                            ),
-                            const SizedBox(width: 8),
-                            _buildQuickActionChip(
-                              icon: Icons.local_shipping_outlined,
-                              label: 'Suppliers & POs',
-                              color: AVRColors.warning,
-                              onTap: () => context.push('/suppliers'),
-                            ),
-                            const SizedBox(width: 8),
-                            _buildQuickActionChip(
-                              icon: Icons.receipt_outlined,
-                              label: 'Billing & GST',
-                              color: AVRColors.forestGreen,
-                              onTap: () => context.push('/billing'),
-                            ),
-                            const SizedBox(width: 8),
-                            _buildQuickActionChip(
-                              icon: Icons.campaign_outlined,
-                              label: ref.tr('quick_action_create_offer'),
-                              color: AVRColors.warning,
-                              onTap: () => context.push('/owner/offers'),
-                            ),
-                            const SizedBox(width: 8),
-                            _buildQuickActionChip(
-                              icon: Icons.inventory_2_outlined,
-                              label: ref.tr('quick_action_stock_adjust'),
-                              color: AVRColors.terracotta,
-                              onTap: () => context.push('/inventory'),
-                            ),
-                            const SizedBox(width: 8),
-                            _buildQuickActionChip(
-                              icon: Icons.settings_outlined,
-                              label: 'Settings',
-                              color: AVRColors.forestGreenDark,
-                              onTap: () => context.push('/settings'),
-                            ),
-                          ],
+                  if (isOpsRole)
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _refreshAll,
+                          icon: const Icon(Icons.refresh_rounded, size: 17),
+                          label: const Text('Refresh'),
                         ),
-                      ),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            const Text('Period: ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AVRColors.textSecondary)),
-                            const SizedBox(width: 6),
-                            for (final entry in const [
-                              ('today', 'Today'),
-                              ('week', '7 Days'),
-                              ('month', '30 Days'),
-                              ('year', 'This Year'),
-                              ('all', 'All Time'),
-                            ]) ...[
-                              ChoiceChip(
-                                label: Text(entry.$2, style: const TextStyle(fontSize: 11.5)),
-                                selected: _selectedRange == entry.$1,
-                                selectedColor: AVRColors.forestGreenSurface,
-                                onSelected: (_) {
-                                  if (_selectedRange != entry.$1) {
-                                    setState(() => _selectedRange = entry.$1);
-                                    _loadFilteredReport();
-                                  }
-                                },
-                              ),
-                              const SizedBox(width: 6),
-                            ],
-                            if (_loadingReport)
-                              const SizedBox(
-                                width: 14,
-                                height: 14,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: AVRColors.forestGreen),
-                              ),
-                          ],
+                        PrimaryButton(
+                          label: 'Add Plant',
+                          icon: Icons.add_rounded,
+                          onPressed: () => context.go('/manage-plants'),
                         ),
-                      ),
+                      ],
                     ),
-                  ),
                 ],
+              ),
+              const SizedBox(height: 16),
 
-                // Ã¢â€â‚¬Ã¢â€â‚¬ KPI Cards Grid Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
-                SliverPadding(
-                  padding: const EdgeInsets.all(16),
-                  sliver: SliverToBoxAdapter(
-                    child: _buildKpiGrid(role),
-                  ),
+              // ── Date Filter Bar (For Management Roles) ─────────────────────
+              if (isOpsRole && role != 'staff') ...[
+                FilterBar<String>(
+                  selected: _selectedRange,
+                  options: const [
+                    FilterOption(value: 'today', label: 'Today'),
+                    FilterOption(value: 'week', label: 'Last 7 Days'),
+                    FilterOption(value: 'month', label: 'This Month'),
+                    FilterOption(value: 'year', label: 'This Year'),
+                    FilterOption(value: 'all', label: 'All Time'),
+                  ],
+                  onSelected: (val) {
+                    setState(() => _selectedRange = val);
+                    _loadDashboardData();
+                  },
+                  trailing: _loadingReport
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AVRColors.primaryGreen),
+                        )
+                      : null,
                 ),
-
-                // Ã¢â€â‚¬Ã¢â€â‚¬ Nursery Owner Supply Management Sections Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
-                if (role != 'customer' && role != 'delivery_agent') ...[
-                  SliverToBoxAdapter(
-                    child: AVRSectionHeader(
-                      title: ref.tr('offers_campaigns_title'),
-                      actionLabel: 'Manage All',
-                      onActionTap: () => context.push('/owner/offers'),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    sliver: SliverToBoxAdapter(
-                      child: _buildOwnerOffersSummary(ownerOffersAsync),
-                    ),
-                  ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 14)),
-
-                  SliverToBoxAdapter(
-                    child: AVRSectionHeader(
-                      title: ref.tr('tab_prebookings'),
-                      actionLabel: 'Manage All',
-                      onActionTap: () => context.push('/inventory'),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    sliver: SliverToBoxAdapter(
-                      child: _buildOwnerPrebookingsSection(),
-                    ),
-                  ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 14)),
-                  SliverToBoxAdapter(
-                    child: AVRSectionHeader(
-                      title: ref.tr('tab_broadcasts'),
-                      actionLabel: '+ Broadcast',
-                      onActionTap: () => context.push('/inventory'),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    sliver: SliverToBoxAdapter(
-                      child: _buildOwnerAnnouncementsSection(),
-                    ),
-                  ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 14)),
-                   const SliverToBoxAdapter(child: SizedBox(height: 14)),
-                   // Market Demand Signals section
-                   SliverToBoxAdapter(
-                     child: AVRSectionHeader(
-                       title: 'Market Demand Signals',
-                       actionLabel: 'View All',
-                       onActionTap: () => context.push('/inventory'),
-                     ),
-                   ),
-                   SliverPadding(
-                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                     sliver: SliverToBoxAdapter(
-                       child: _buildDemandSignalsSection(),
-                     ),
-                   ),
-                ],
-
-                // Ã¢â€â‚¬Ã¢â€â‚¬ Recent Commercial Orders Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
-                // ── Real-time Production & Dispatch Calendar (Sections 33, 34) ────────
-                const SliverToBoxAdapter(child: SizedBox(height: 14)),
-                const SliverPadding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  sliver: SliverToBoxAdapter(
-                    child: RealtimeCalendarWidget(mode: CalendarViewMode.owner),
-                  ),
-                ),
-                const SliverToBoxAdapter(child: SizedBox(height: 10)),
-
-                SliverToBoxAdapter(
-                  child: AVRSectionHeader(
-                    title: ref.tr('recent_orders'),
-                    actionLabel: 'View All',
-                    onActionTap: () => context.push('/orders'),
-                  ),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: SliverToBoxAdapter(
-                    child: _buildRecentOrdersList(),
-                  ),
-                ),
-
-                // Ã¢â€â‚¬Ã¢â€â‚¬ Top Selling Nursery Seedlings Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
-                SliverToBoxAdapter(
-                  child: AVRSectionHeader(
-                    title: ref.tr('top_selling_plants'),
-                    actionLabel: 'Catalog',
-                    onActionTap: () => context.push('/catalog'),
-                  ),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: SliverToBoxAdapter(
-                    child: _buildTopProductsList(),
-                  ),
-                ),
-                const SliverToBoxAdapter(child: SizedBox(height: 80)),
+                const SizedBox(height: 18),
               ],
-            ),
+
+              if (_reportError != null && isOpsRole)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: ErrorStateWidget(
+                    title: 'Some metrics could not be loaded',
+                    message: _reportError!,
+                    onRetry: _loadDashboardData,
+                  ),
+                ),
+
+              // ── KPI Cards Grid ─────────────────────────────────────────────
+              _buildKpiSection(role),
+              const SizedBox(height: 22),
+
+              // ── Operations Quick Navigation Row ────────────────────────────
+              if (isOpsRole) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: theme.cardTheme.color ?? AVRColors.whiteSurface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: border),
+                  ),
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      _quickActionButton(Icons.local_florist_outlined, 'Plants Catalog', () => context.go('/manage-plants')),
+                      _quickActionButton(Icons.inventory_2_outlined, 'Adjust Stock', () => context.go('/inventory')),
+                      _quickActionButton(Icons.store_outlined, 'Suppliers & POs', () => context.go('/suppliers')),
+                      _quickActionButton(Icons.people_outline, 'Customers', () => context.go('/customers')),
+                      _quickActionButton(Icons.payments_outlined, 'Billing & GST', () => context.go('/billing')),
+                      _quickActionButton(Icons.campaign_outlined, 'Offers', () => context.go('/owner/offers')),
+                      if (role != 'staff')
+                        _quickActionButton(Icons.badge_outlined, 'Employees', () => context.go('/employees')),
+                      if (role != 'staff')
+                        _quickActionButton(Icons.bar_chart_rounded, 'Analytics', () => context.go('/reports')),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22),
+              ],
+
+              // ── Analytics Chart + Low-Stock Alerts (Desktop Split) ─────────
+              if (isOpsRole && role != 'staff') ...[
+                if (isDesktop)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 6, child: _buildSalesChartCard(theme, border)),
+                      const SizedBox(width: 16),
+                      Expanded(flex: 4, child: _buildLowStockAlertsCard(theme, border)),
+                    ],
+                  )
+                else ...[
+                  _buildSalesChartCard(theme, border),
+                  const SizedBox(height: 16),
+                  _buildLowStockAlertsCard(theme, border),
+                ],
+                const SizedBox(height: 22),
+              ],
+
+              // ── Recent Transactions / Orders Table ─────────────────────────
+              SectionHeader(
+                title: ref.tr('recent_orders'),
+                subtitle: 'Latest customer & nursery commercial transactions',
+                actionLabel: 'View All Orders',
+                onAction: () => context.go('/orders'),
+              ),
+              const SizedBox(height: 10),
+              _buildRecentOrdersSection(),
+              const SizedBox(height: 22),
+
+              // ── Top Plants + Supply Prebookings + Calendar ─────────────────
+              if (isOpsRole) ...[
+                if (isDesktop)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: _buildTopSellingCard(theme, border)),
+                      const SizedBox(width: 16),
+                      Expanded(child: _buildPrebookingsSummaryCard(theme, border)),
+                    ],
+                  )
+                else ...[
+                  _buildTopSellingCard(theme, border),
+                  const SizedBox(height: 16),
+                  _buildPrebookingsSummaryCard(theme, border),
+                ],
+                const SizedBox(height: 22),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: theme.cardTheme.color ?? AVRColors.whiteSurface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: border),
+                  ),
+                  child: const RealtimeCalendarWidget(mode: CalendarViewMode.owner),
+                ),
+              ],
+              const SizedBox(height: 32),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildQuickActionChip({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 4),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 6),
-            Text(label, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: color)),
-          ],
-        ),
-      ),
+  Widget _quickActionButton(IconData icon, String label, VoidCallback onTap) {
+    return OutlinedButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, size: 16),
+      label: Text(label, style: const TextStyle(fontSize: 12.5)),
     );
   }
 
-  Widget _buildKpiGrid(String role) {
-    final kpis = _getKpisForRole(role);
+  Widget _buildKpiSection(String role) {
+    final cards = _buildKpiCards(role);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final crossAxisCount = width > 900 ? 4 : (width > 600 ? 3 : 2);
-        // Adaptive child aspect ratio guaranteeing zero overflow at all mobile & desktop viewports
-        final double childAspectRatio;
-        if (width > 900) {
-          childAspectRatio = 1.35;
-        } else if (width > 600) {
-          childAspectRatio = 1.22;
-        } else if (width < 360) {
-          childAspectRatio = 1.0;
-        } else {
-          childAspectRatio = 1.08;
-        }
+        final w = constraints.maxWidth;
+        final cols = w >= 1080 ? 3 : (w >= 620 ? 2 : 1);
+        final ratio = w >= 1080 ? 2.15 : (w >= 620 ? 2.0 : 2.55);
 
         return GridView.count(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: crossAxisCount,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          childAspectRatio: childAspectRatio,
-          children: kpis
-              .asMap()
-              .entries
-              .map((e) => e.value.animate(delay: (e.key * 50).ms))
-              .toList(),
+          crossAxisCount: cols,
+          crossAxisSpacing: 14,
+          mainAxisSpacing: 14,
+          childAspectRatio: ratio,
+          children: cards,
         );
       },
     );
   }
 
-  List<Widget> _getKpisForRole(String role) {
+  List<Widget> _buildKpiCards(String role) {
     if (role == 'customer') {
       final orders = ref.watch(ordersListProvider).value ?? [];
       final activeCount = orders.where((o) => o.status != 'delivered' && o.status != 'cancelled').length;
-      final completedCount = orders.where((o) => o.status == 'delivered').length;
-      final totalSpent = orders
-          .where((o) => o.status != 'cancelled')
-          .fold<double>(0.0, (sum, o) => sum + o.totalAmount);
+      final completed = orders.where((o) => o.status == 'delivered').length;
+      final spent = orders.where((o) => o.status != 'cancelled').fold<double>(0.0, (s, o) => s + o.totalAmount);
       return [
-        AVRStatCard(
-          title: 'My Orders',
+        DashboardStatCard(
+          title: 'Total Orders',
           value: '${orders.length}',
-          icon: Icons.receipt_long,
-          color: AVRColors.forestGreen,
-          subtitle: 'All placed orders',
-          onTap: () => context.push('/orders'),
+          subtitle: 'Placed across nurseries',
+          icon: Icons.receipt_long_outlined,
+          onTap: () => context.go('/orders'),
         ),
-        AVRStatCard(
+        DashboardStatCard(
           title: 'Active Orders',
           value: '$activeCount',
+          subtitle: 'In fulfillment or transit',
           icon: Icons.local_shipping_outlined,
-          color: AVRColors.forestGreenLight,
-          subtitle: 'In fulfillment',
-          onTap: () => context.push('/orders'),
+          accentColor: AVRColors.warning,
+          onTap: () => context.go('/orders'),
         ),
-        AVRStatCard(
-          title: 'Completed',
-          value: '$completedCount',
-          icon: Icons.check_circle_outline,
-          color: AVRColors.success,
-          subtitle: 'Delivered batches',
-          onTap: () => context.push('/orders'),
-        ),
-        AVRStatCard(
+        DashboardStatCard(
           title: 'Total Spend',
-          value: '₹${totalSpent.toStringAsFixed(0)}',
+          value: '₹${spent.toStringAsFixed(0)}',
+          subtitle: '$completed orders delivered',
           icon: Icons.account_balance_wallet_outlined,
-          color: AVRColors.terracotta,
-          subtitle: 'Non-cancelled total',
-          onTap: () => context.push('/orders'),
+          accentColor: AVRColors.success,
         ),
       ];
     }
+
     if (role == 'delivery_agent') {
       final deliveries = ref.watch(deliveriesProvider).value ?? [];
-      final deliveredCount = deliveries.where((d) => d['status'] == 'delivered').length;
-      final activeCount = deliveries
-          .where((d) => d['status'] == 'in_transit' || d['status'] == 'assigned' || d['status'] == 'picked_up')
+      final delivered = deliveries.where((d) => d['status'] == 'delivered').length;
+      final pending = deliveries
+          .where((d) => ['assigned', 'picked_up', 'in_transit'].contains(d['status']))
           .length;
-      final failedCount = deliveries.where((d) => d['status'] == 'failed').length;
       return [
-        AVRStatCard(
-          title: "Assigned Deliveries",
+        DashboardStatCard(
+          title: 'Assigned Deliveries',
           value: '${deliveries.length}',
-          icon: Icons.local_shipping,
-          color: AVRColors.forestGreen,
-          onTap: () => context.push('/deliveries'),
+          subtitle: 'All assigned tasks',
+          icon: Icons.local_shipping_outlined,
+          onTap: () => context.go('/deliveries'),
         ),
-        AVRStatCard(
-          title: 'Delivered',
-          value: '$deliveredCount',
-          icon: Icons.check_circle,
-          color: AVRColors.success,
-          onTap: () => context.push('/deliveries'),
+        DashboardStatCard(
+          title: 'Pending Dispatch',
+          value: '$pending',
+          subtitle: 'Awaiting completion',
+          icon: Icons.pending_actions_rounded,
+          accentColor: AVRColors.warning,
+          onTap: () => context.go('/deliveries'),
         ),
-        AVRStatCard(
-          title: 'Active / Transit',
-          value: '$activeCount',
-          icon: Icons.pending_actions,
-          color: AVRColors.warning,
-          onTap: () => context.push('/deliveries'),
-        ),
-        AVRStatCard(
-          title: 'Failed / Returned',
-          value: '$failedCount',
-          icon: Icons.report_problem_outlined,
-          color: AVRColors.danger,
-          onTap: () => context.push('/deliveries'),
+        DashboardStatCard(
+          title: 'Completed',
+          value: '$delivered',
+          subtitle: 'Delivered with POD',
+          icon: Icons.check_circle_outline_rounded,
+          accentColor: AVRColors.success,
         ),
       ];
     }
 
-    // Owner / Manager default Ã¢â‚¬â€ Powered by live backend supply & inventory overview
-    final report = _filteredReport ?? ref.watch(reportDashboardProvider).value;
+    // Owner / Manager / Staff
     final overview = ref.watch(ownerInventoryOverviewProvider).value;
-    final totalRevenue = ((report?['totalRevenue'] ?? 0) as num).toDouble();
-    final totalOrders = ((report?['totalOrders'] ?? 0) as num).toInt();
-    final totalPlants = ((report?['totalPlants'] ?? 0) as num).toInt();
-    final lowStockAlerts = ((report?['lowStockAlerts'] ?? 0) as num).toInt();
-    final totalCustomers = ((report?['totalCustomers'] ?? 0) as num).toInt();
-
-    final String readyStockStr = overview != null ? _formatNum(overview.totalReadyStock) : '0';
-    final String reservedStockStr = overview != null ? _formatNum(overview.totalReservedStock) : '0';
-    final String prebookedStr = overview != null ? _formatNum(overview.totalPrebookedQuantity) : '0';
+    final data = _filteredReport ?? {};
+    final totalRevenue = role == 'staff'
+        ? _numVal(data['sales_today'])
+        : _numVal(data['totalRevenue']);
+    final totalOrders = role == 'staff'
+        ? _intVal(data['orders_today'])
+        : _intVal(data['totalOrders']);
+    final totalPlants = role == 'staff'
+        ? _intVal(data['products'])
+        : _intVal(data['totalPlants']);
+    final lowStockAlerts = role == 'staff'
+        ? _intVal(data['low_stock'])
+        : _intVal(data['lowStockAlerts']);
+    final totalCustomers = role == 'staff'
+        ? _intVal(data['total_customers'])
+        : _intVal(data['totalCustomers']);
 
     return [
-      AVRStatCard(
-        title: "Period Revenue",
+      DashboardStatCard(
+        title: role == 'staff' ? "Today's Revenue" : 'Period Revenue',
         value: '₹${totalRevenue.toStringAsFixed(0)}',
-        icon: Icons.currency_rupee,
-        gradient: AVRColors.primaryGradient,
-        subtitle: '$totalOrders orders in range',
-        onTap: () => context.push('/reports'),
+        subtitle: '$totalOrders non-cancelled orders',
+        icon: Icons.currency_rupee_rounded,
+        onTap: role == 'staff' ? () => context.go('/orders') : () => context.go('/reports'),
       ),
-      AVRStatCard(
-        title: "Plant Varieties",
+      DashboardStatCard(
+        title: 'Plant Varieties',
         value: '$totalPlants',
-        icon: Icons.eco,
-        color: AVRColors.forestGreen,
-        subtitle: 'Ready stock: $readyStockStr',
-        onTap: () => context.push('/manage-plants'),
+        subtitle: 'Ready stock: ${_formatNum(overview?.totalReadyStock ?? 0)} units',
+        icon: Icons.eco_outlined,
+        accentColor: AVRColors.success,
+        onTap: () => context.go('/manage-plants'),
       ),
-      AVRStatCard(
-        title: "Low Stock Alerts",
+      DashboardStatCard(
+        title: 'Low Stock Alerts',
         value: '$lowStockAlerts',
+        subtitle: lowStockAlerts > 0 ? 'Reorder attention needed' : 'All items above threshold',
         icon: Icons.warning_amber_rounded,
-        color: lowStockAlerts > 0 ? AVRColors.danger : AVRColors.success,
-        subtitle: lowStockAlerts > 0 ? 'Items need restock' : 'All items healthy',
-        onTap: () => context.push('/inventory'),
+        accentColor: lowStockAlerts > 0 ? AVRColors.error : AVRColors.success,
+        onTap: () => context.go('/inventory'),
       ),
-      AVRStatCard(
+      DashboardStatCard(
+        title: 'Pending Deliveries',
+        value: '$_pendingDeliveriesCount',
+        subtitle: 'Assigned or in transit',
+        icon: Icons.local_shipping_outlined,
+        accentColor: AVRColors.terracotta,
+        onTap: () => context.go('/deliveries'),
+      ),
+      DashboardStatCard(
         title: 'Customers',
         value: '$totalCustomers',
-        icon: Icons.people_outline,
-        color: AVRColors.forestGreenDark,
-        subtitle: 'Reserved units: $reservedStockStr',
-        onTap: () => context.push('/customers'),
+        subtitle: 'Reserved units: ${_formatNum(overview?.totalReservedStock ?? 0)}',
+        icon: Icons.people_outline_rounded,
+        accentColor: AVRColors.deepEmerald,
+        onTap: () => context.go('/customers'),
       ),
-      AVRStatCard(
-        title: 'Pre-booked Qty',
-        value: prebookedStr,
+      DashboardStatCard(
+        title: 'Pre-Booked Supply',
+        value: _formatNum(overview?.totalPrebookedQuantity ?? 0),
+        subtitle: '${overview?.pendingPrebookingsCount ?? 0} pending approvals',
         icon: Icons.bookmark_added_outlined,
-        color: AVRColors.terracotta,
-        subtitle: '${overview?.pendingPrebookingsCount ?? 0} pending approval',
-        onTap: () => context.push('/inventory'),
-      ),
-      AVRStatCard(
-        title: 'Future Production',
-        value: _formatNum(overview?.totalFutureProduction ?? 0),
-        icon: Icons.schedule,
-        gradient: AVRColors.terracottaGradient,
-        subtitle: (overview?.expectedProductionDate?.isNotEmpty ?? false)
-            ? 'Next: ${overview!.expectedProductionDate}'
-            : 'Greenhouse plug-trays',
-        onTap: () => context.push('/inventory'),
+        accentColor: AVRColors.warning,
+        onTap: () => context.go('/inventory'),
       ),
     ];
+  }
+
+  Widget _buildSalesChartCard(ThemeData theme, Color border) {
+    final points = _salesSeries.take(10).toList();
+    final maxY = points.fold<double>(
+      100,
+      (prev, row) {
+        final v = _numVal(row['total']);
+        return v > prev ? v : prev;
+      },
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: theme.cardTheme.color ?? AVRColors.whiteSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(
+            title: 'Sales Analytics',
+            subtitle: 'Daily revenue trend ($_selectedRange)',
+            actionLabel: 'Full Report',
+            onAction: () => context.go('/reports'),
+          ),
+          const SizedBox(height: 16),
+          if (points.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 36),
+              child: Center(
+                child: Text(
+                  'No sales transactions recorded in this period.',
+                  style: TextStyle(color: AVRColors.enterpriseTextSecondary, fontSize: 13),
+                ),
+              ),
+            )
+          else
+            SizedBox(
+              height: 220,
+              child: BarChart(
+                BarChartData(
+                  alignment: BarChartAlignment.spaceAround,
+                  maxY: maxY * 1.18,
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    getDrawingHorizontalLine: (_) => FlLine(color: border, strokeWidth: 1),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 48,
+                        getTitlesWidget: (val, meta) => Text(
+                          '₹${val.toInt()}',
+                          style: const TextStyle(fontSize: 10, color: AVRColors.enterpriseTextSecondary),
+                        ),
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        getTitlesWidget: (val, meta) {
+                          final idx = val.toInt();
+                          if (idx < 0 || idx >= points.length) return const SizedBox.shrink();
+                          final rawDate = (points[idx]['date'] ?? '').toString().split('T').first;
+                          final label = rawDate.length >= 10 ? rawDate.substring(5) : rawDate;
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(label, style: const TextStyle(fontSize: 10, color: AVRColors.enterpriseTextSecondary)),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  barGroups: [
+                    for (int i = 0; i < points.length; i++)
+                      BarChartGroupData(
+                        x: i,
+                        barRods: [
+                          BarChartRodData(
+                            toY: _numVal(points[i]['total']),
+                            color: AVRColors.primaryGreen,
+                            width: points.length <= 5 ? 24 : 14,
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLowStockAlertsCard(ThemeData theme, Color border) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: theme.cardTheme.color ?? AVRColors.whiteSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(
+            title: 'Low Stock Alerts',
+            subtitle: '${_lowStockItems.length} SKUs at or below threshold',
+            actionLabel: 'Manage',
+            onAction: () => context.go('/suppliers'),
+          ),
+          const SizedBox(height: 12),
+          if (_lowStockItems.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.check_circle_outline_rounded, color: AVRColors.success, size: 20),
+                  SizedBox(width: 8),
+                  Text('All inventory levels are healthy', style: TextStyle(color: AVRColors.enterpriseTextSecondary)),
+                ],
+              ),
+            )
+          else
+            Column(
+              children: _lowStockItems.take(5).map((item) {
+                return ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AVRColors.warning.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.warning_amber_rounded, color: AVRColors.warning, size: 18),
+                  ),
+                  title: Text(
+                    item['common_name']?.toString() ?? 'Plant',
+                    style: AVRTextStyles.titleSmall,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    '${item['location_name'] ?? ''} • Threshold: ${item['low_stock_threshold'] ?? 10}',
+                    style: AVRTextStyles.bodySmall.copyWith(color: AVRColors.enterpriseTextSecondary),
+                  ),
+                  trailing: StatusBadge(status: 'low_stock'),
+                );
+              }).toList(),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecentOrdersSection() {
+    final ordersAsync = ref.watch(ordersListProvider);
+
+    return ordersAsync.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.all(24),
+        child: LoadingStateWidget(message: 'Loading recent transactions...'),
+      ),
+      error: (e, _) => ErrorStateWidget(
+        message: '$e',
+        onRetry: () => ref.invalidate(ordersListProvider),
+      ),
+      data: (orders) {
+        final recent = orders.take(6).toList();
+        return DataTableWidget<OrderRecord>(
+          items: recent,
+          emptyIcon: Icons.receipt_long_outlined,
+          emptyTitle: ref.tr('no_nursery_orders_yet'),
+          emptySubtitle: ref.tr('orders_auto_appear'),
+          onRowTap: (order) => context.push('/orders/${order.id}'),
+          columns: [
+            EnterpriseColumn<OrderRecord>(
+              label: 'ORDER #',
+              cellBuilder: (o) => Text(
+                o.orderNumber,
+                style: AVRTextStyles.titleSmall.copyWith(color: AVRColors.primaryGreen),
+              ),
+            ),
+            EnterpriseColumn<OrderRecord>(
+              label: 'CUSTOMER / BRANCH',
+              cellBuilder: (o) => Text(o.customerName ?? o.locationName, overflow: TextOverflow.ellipsis),
+            ),
+            EnterpriseColumn<OrderRecord>(
+              label: 'STATUS',
+              cellBuilder: (o) => StatusBadge(status: o.status),
+            ),
+            EnterpriseColumn<OrderRecord>(
+              label: 'AMOUNT',
+              numeric: true,
+              cellBuilder: (o) => Text(
+                '₹${o.totalAmount.toStringAsFixed(0)}',
+                style: AVRTextStyles.titleSmall,
+              ),
+            ),
+            EnterpriseColumn<OrderRecord>(
+              label: 'ACTION',
+              cellBuilder: (o) => TextButton(
+                onPressed: () => context.push('/orders/${o.id}'),
+                child: const Text('Inspect'),
+              ),
+            ),
+          ],
+          mobileCardBuilder: (context, order) {
+            return Card(
+              child: ListTile(
+                onTap: () => context.push('/orders/${order.id}'),
+                leading: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AVRColors.enterpriseGreenSurface,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.receipt_long_outlined, color: AVRColors.primaryGreen, size: 19),
+                ),
+                title: Text(order.orderNumber, style: AVRTextStyles.titleSmall),
+                subtitle: Text(
+                  order.customerName ?? order.locationName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '₹${order.totalAmount.toStringAsFixed(0)}',
+                      style: AVRTextStyles.titleSmall.copyWith(color: AVRColors.primaryGreen),
+                    ),
+                    const SizedBox(height: 2),
+                    StatusBadge(status: order.status),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildTopSellingCard(ThemeData theme, Color border) {
+    final topSelling = (_filteredReport?['topSellingPlants'] as List<dynamic>? ?? []);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: theme.cardTheme.color ?? AVRColors.whiteSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(
+            title: ref.tr('top_selling_plants'),
+            actionLabel: 'Catalog',
+            onAction: () => context.go('/manage-plants'),
+          ),
+          const SizedBox(height: 12),
+          if (topSelling.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Text(
+                'No plant sales recorded in this period.',
+                style: TextStyle(color: AVRColors.enterpriseTextSecondary, fontSize: 12.5),
+              ),
+            )
+          else
+            Column(
+              children: topSelling.take(5).map((entry) {
+                final m = Map<String, dynamic>.from(entry as Map);
+                final name = m['common_name']?.toString() ?? 'Plant';
+                final units = m['units_sold'] ?? 0;
+                final rev = _numVal(m['revenue']);
+                return ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.eco_outlined, color: AVRColors.primaryGreen),
+                  title: Text(name, style: AVRTextStyles.titleSmall, overflow: TextOverflow.ellipsis),
+                  subtitle: Text('$units units sold'),
+                  trailing: Text(
+                    '₹${rev.toStringAsFixed(0)}',
+                    style: AVRTextStyles.titleSmall.copyWith(color: AVRColors.primaryGreen),
+                  ),
+                );
+              }).toList(),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPrebookingsSummaryCard(ThemeData theme, Color border) {
+    final overviewAsync = ref.watch(ownerInventoryOverviewProvider);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: theme.cardTheme.color ?? AVRColors.whiteSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(
+            title: ref.tr('tab_prebookings'),
+            actionLabel: 'Inventory',
+            onAction: () => context.go('/inventory'),
+          ),
+          const SizedBox(height: 12),
+          overviewAsync.when(
+            loading: () => const LoadingStateWidget(),
+            error: (e, _) => Text('$e', style: const TextStyle(color: AVRColors.error, fontSize: 12)),
+            data: (overview) {
+              if (overview.recentPrebookings.isEmpty) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Text(
+                    'No active pre-bookings awaiting approval.',
+                    style: TextStyle(color: AVRColors.enterpriseTextSecondary, fontSize: 12.5),
+                  ),
+                );
+              }
+              return Column(
+                children: overview.recentPrebookings.take(4).map((b) {
+                  return ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.bookmark_added_outlined, color: AVRColors.terracotta),
+                    title: Text('${b.farmerName} • ${b.totalPlants} plants', style: AVRTextStyles.titleSmall),
+                    subtitle: Text('Ready: ${b.expectedReadyDate} • ₹${b.totalAmount.toStringAsFixed(0)}'),
+                    trailing: StatusBadge(status: b.status),
+                  );
+                }).toList(),
+              );
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   String _formatNum(int num) {
@@ -607,671 +823,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return num.toString();
   }
 
-  Widget _buildRecentOrdersList() {
-    final ordersAsync = ref.watch(ordersListProvider);
-
-    return ordersAsync.when(
-      loading: () => const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: CircularProgressIndicator(color: AVRColors.forestGreen),
-        ),
-      ),
-      error: (e, _) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade200),
-        ),
-        child: Center(
-          child: Text('Unable to load orders: $e', style: const TextStyle(fontSize: 12, color: AVRColors.error)),
-        ),
-      ),
-      data: (orders) {
-        if (orders.isEmpty) {
-          return Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.shade200),
-            ),
-            child: Center(
-              child: Column(
-                children: [
-                  const Icon(Icons.inbox_outlined, size: 36, color: Colors.grey),
-                  const SizedBox(height: 8),
-                  Text(ref.tr('no_nursery_orders_yet'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  const SizedBox(height: 2),
-                  Text(ref.tr('orders_auto_appear'), style: const TextStyle(fontSize: 11, color: Colors.grey)),
-                ],
-              ),
-            ),
-          );
-        }
-
-        final recent = orders.take(5).toList();
-        return Column(
-          children: recent.asMap().entries.map((entry) {
-            final order = entry.value;
-            return InkWell(
-              onTap: () => context.push('/orders/${order.id}'),
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: AVRColors.forestGreenSurface,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.receipt_long, color: AVRColors.forestGreen, size: 20),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(order.orderNumber, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          const SizedBox(height: 2),
-                          Text(
-                            order.customerName ?? order.locationName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        AVRStatusBadge(status: order.status),
-                        const SizedBox(height: 4),
-                        Text(
-                          '₹${order.totalAmount.toStringAsFixed(0)}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AVRColors.forestGreen),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }).toList(),
-        );
-      },
-    );
-  }
-
-  Widget _buildTopProductsList() {
-    final report = _filteredReport ?? ref.watch(reportDashboardProvider).value;
-    final topSelling = (report?['topSellingPlants'] as List<dynamic>? ?? []);
-    if (topSelling.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade200),
-        ),
-        child: const Center(
-          child: Text(
-            'No completed sales yet for this period.',
-            style: TextStyle(fontSize: 12, color: AVRColors.textSecondary),
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      children: topSelling.asMap().entries.map((e) {
-        final raw = Map<String, dynamic>.from(e.value as Map);
-        final name = raw['common_name']?.toString() ?? raw['commonName']?.toString() ?? 'Plant';
-        final sold = raw['units_sold'] ?? raw['unitsSold'] ?? 0;
-        final rev = double.tryParse((raw['revenue'] ?? 0).toString()) ?? 0;
-        return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.shade200),
-            boxShadow: [
-              BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: AVRColors.forestGreenSurface,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.eco, color: AVRColors.forestGreen, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                    const SizedBox(height: 2),
-                    Text('$sold units sold', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-                  ],
-                ),
-              ),
-              Text(
-                '₹${rev.toStringAsFixed(0)}',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AVRColors.forestGreen),
-              ),
-            ],
-          ),
-        ).animate(delay: (e.key * 60).ms).fadeIn();
-      }).toList(),
-    );
-  }
-
-  Widget _buildOwnerPrebookingsSection() {
-    final overview = ref.watch(ownerInventoryOverviewProvider).value;
-    final prebookings = overview?.recentPrebookings.where((b) => b.status == 'pending').toList() ?? [];
-
-    if (prebookings.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.shade200),
-        ),
-        child: const Row(
-          children: [
-            Icon(Icons.check_circle_outline, color: AVRColors.success, size: 20),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'All farmer pre-bookings have been processed! No pending approvals.',
-                style: TextStyle(fontSize: 12, color: AVRColors.forestGreenDark, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Column(
-      children: prebookings.take(3).map((b) {
-        return Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.amber.shade200),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(Icons.bookmark_added_outlined, color: Colors.orange, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${b.farmerName} • ${b.quantity} ${b.unit.toUpperCase()} (${b.totalPlants} plants)',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
-                    ),
-                    Text(
-                      'Target Ready: ${b.expectedReadyDate} • Total: ₹${b.totalAmount.toStringAsFixed(0)}',
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                    ),
-                  ],
-                ),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AVRColors.forestGreen,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                ),
-                onPressed: () => context.push('/inventory'),
-                child: const Text('Review', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildOwnerAnnouncementsSection() {
-    final overview = ref.watch(ownerInventoryOverviewProvider).value;
-    final announcements = overview?.announcements ?? [];
-
-    if (announcements.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.shade200),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.campaign_outlined, color: AVRColors.terracotta, size: 20),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                'Publish production announcements so farmers can pre-book next batches.',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
-              ),
-            ),
-            TextButton(
-              onPressed: () => context.push('/inventory'),
-              child: const Text('Publish Now', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AVRColors.forestGreen)),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Column(
-      children: announcements.take(2).map((a) {
-        return Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade200),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.campaign, color: AVRColors.terracotta, size: 16),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      a.title,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(4)),
-                    child: const Text('Active', style: TextStyle(fontSize: 9.5, color: Colors.green, fontWeight: FontWeight.bold)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                a.content,
-                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  String _getRoleTitle(String role, AppLanguage lang) {
-    switch (role.toLowerCase()) {
-      case 'super_admin':
-        return AppStrings.get('role_super_admin', lang);
+  String _getRoleSubtitle(String role, AppLanguage lang) {
+    switch (role) {
       case 'owner':
-        return AppStrings.get('role_nursery_owner', lang);
+        return ref.tr('role_owner_title');
       case 'manager':
-        return AppStrings.get('role_nursery_manager', lang);
+        return ref.tr('branch_manager');
       case 'staff':
-        return AppStrings.get('role_nursery_staff', lang);
+        return ref.tr('nursery_staff');
       case 'delivery_agent':
-        return AppStrings.get('role_delivery_partner', lang);
-      case 'customer':
+        return ref.tr('delivery_fleet');
       default:
-        return AppStrings.get('role_farmer', lang);
+        return ref.tr('commercial_grower');
     }
-  }
-
-  Widget _buildDemandSignalsSection() {
-    final overview = ref.watch(ownerInventoryOverviewProvider).value;
-    final signals = overview?.demandSignals ?? [];
-    final totalInterested = overview?.totalInterestedFarmers ?? 0;
-
-    if (signals.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.shade200),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.trending_up, color: AVRColors.forestGreen, size: 20),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                'No active farmer interest signals yet. Share your catalog link to receive demand notifications.',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Summary header
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          margin: const EdgeInsets.only(bottom: 10),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [const Color(0xFF2D6A4F).withValues(alpha: 0.08), const Color(0xFF52B788).withValues(alpha: 0.04)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF2D6A4F).withValues(alpha: 0.15)),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.people_outline, color: Color(0xFF2D6A4F), size: 18),
-              const SizedBox(width: 8),
-              Text(
-                '$totalInterested farmers interested',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1B4332)),
-              ),
-              const Spacer(),
-              Text(
-                '${signals.length} varieties in demand',
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
-              ),
-            ],
-          ),
-        ),
-        ...signals.take(5).map((sig) {
-          final hasNotify = sig.interestedFarmersCount > 0;
-          final hasPrebook = sig.prebookedPlantsCount > 0;
-          return Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade200),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8F5E9),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(Icons.trending_up, color: Color(0xFF2D6A4F), size: 18),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        sig.commonName + (sig.variety != null ? ' ()' : ''),
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 3),
-                      Row(
-                        children: [
-                          if (hasNotify) ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: Colors.blue.shade50,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                '${sig.interestedFarmersCount} interested',
-                                style: TextStyle(fontSize: 9.5, color: Colors.blue.shade800, fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                          ],
-                          if (hasPrebook)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: Colors.green.shade50,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                '${sig.prebookedPlantsCount} pre-booked',
-                                style: TextStyle(fontSize: 9.5, color: Colors.green.shade800, fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
-              ],
-            ),
-          );
-        }),
-      ],
-    );
-  }
-
-  // ── Offers & Campaigns Summary Widget (Section 22, 24) ──────────────────────
-  // ── Offers & Campaigns Summary Widget (Section 22, 24) ──────────────────────
-  Widget _buildOwnerOffersSummary(AsyncValue<List<Map<String, dynamic>>> ownerOffersAsync) {
-    return ownerOffersAsync.when(
-      data: (offers) {
-        if (offers.isEmpty) {
-          return Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.grey.shade200),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AVRColors.warning.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.campaign_outlined, color: AVRColors.warning, size: 22),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Boost Farmer Bookings with Offers',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'Launch festival discounts or bulk tray pre-booking deals.',
-                        style: TextStyle(fontSize: 10.5, color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AVRColors.forestGreen,
-                    foregroundColor: Colors.white,
-                    visualDensity: VisualDensity.compact,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
-                  onPressed: () => context.push('/owner/offers'),
-                  child: const Text('Create', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                ),
-              ],
-            ),
-          );
-        }
-
-        final active = offers.where((o) => (o['dynamic_status'] ?? o['status'])?.toString().toUpperCase() == 'ACTIVE').toList();
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AVRColors.forestGreen.withValues(alpha: 0.2)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          color: AVRColors.warning.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Icon(Icons.campaign_rounded, color: AVRColors.warning, size: 15),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${offers.length} Published Campaigns (${active.length} Active)',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: AVRColors.forestGreenDark),
-                      ),
-                    ],
-                  ),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    icon: const Icon(Icons.add, size: 13, color: AVRColors.forestGreen),
-                    label: const Text('New Offer', style: TextStyle(fontSize: 10.5, color: AVRColors.forestGreen, fontWeight: FontWeight.bold)),
-                    onPressed: () => context.push('/owner/offers'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ...offers.take(2).map((offer) {
-                final status = (offer['dynamic_status'] ?? offer['status'] ?? 'ACTIVE').toString().toUpperCase();
-                final discountVal = offer['discount_value'] ?? 0;
-                final discountType = offer['discount_type'] ?? 'percentage';
-                final discountBadge = discountType == 'percentage' ? '$discountVal% OFF' : '₹$discountVal OFF';
-                final title = offer['title']?.toString() ?? 'Special Offer';
-                final redemptions = offer['current_redemptions'] ?? offer['currentRedemptions'] ?? 0;
-
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF9FAF8),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: status == 'ACTIVE' ? const Color(0xFFE8F5E9) : Colors.grey.shade200,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          status,
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                            color: status == 'ACTIVE' ? AVRColors.forestGreen : Colors.grey.shade700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              '$discountBadge • $redemptions bookings',
-                              style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.chevron_right, size: 16, color: Colors.grey),
-                    ],
-                  ),
-                );
-              }),
-            ],
-          ),
-        );
-      },
-      loading: () => const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(strokeWidth: 2, color: AVRColors.forestGreen))),
-      error: (_, __) => const SizedBox.shrink(),
-    );
   }
 }

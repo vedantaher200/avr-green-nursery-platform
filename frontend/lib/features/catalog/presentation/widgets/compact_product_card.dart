@@ -79,72 +79,15 @@ class CompactProductCard extends ConsumerWidget {
             ),
           ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── 1. Controlled Image Thumbnail (Aspect Ratio: 1.45) ───────────
-            AspectRatio(
-              aspectRatio: 1.45,
-              child: Stack(
-                fit: StackFit.expand,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final hasBoundedH = constraints.hasBoundedHeight;
+            final detailsSection = Padding(
+              padding: const EdgeInsets.fromLTRB(8, 5, 8, 6),
+              child: Column(
+                mainAxisSize: hasBoundedH ? MainAxisSize.max : MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppProductImage.card(
-                    imagePath: product.primaryImageAsset,
-                    crop: product.crop,
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
-                  ),
-                  // Crop badge overlay
-                  Positioned(
-                    top: 5,
-                    left: 5,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.65),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        product.crop,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Availability Indicator (Official Stock State)
-                  Positioned(
-                    top: 5,
-                    right: 5,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                      decoration: BoxDecoration(
-                        color: _getStockBadgeColor(product.stockState),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        _getStockBadgeText(product.stockState, language),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 8,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // ── 2. Compact Card Content (Tight, Content-Driven Spacing) ───────
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 5, 8, 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
                     // Variety Name
                     Text(
                       product.variety,
@@ -269,7 +212,10 @@ class CompactProductCard extends ConsumerWidget {
                       ),
                     ],
 
-                    const Spacer(),
+                    if (hasBoundedH)
+                      const Spacer()
+                    else
+                      const SizedBox(height: 8),
 
                     // ── Dynamic Action Button ─────────────────────────────────
                     SizedBox(
@@ -345,9 +291,72 @@ class CompactProductCard extends ConsumerWidget {
                     ),
                   ],
                 ),
-              ),
-            ),
-          ],
+            );
+
+            return Column(
+              mainAxisSize: hasBoundedH ? MainAxisSize.max : MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── 1. Controlled Image Thumbnail (Aspect Ratio: 1.45) ───────────
+                AspectRatio(
+                  aspectRatio: 1.45,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      AppProductImage.card(
+                        imagePath: product.primaryImageAsset,
+                        crop: product.crop,
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+                      ),
+                      // Crop badge overlay
+                      Positioned(
+                        top: 5,
+                        left: 5,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            product.crop,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Availability Indicator (Official Stock State)
+                      Positioned(
+                        top: 5,
+                        right: 5,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: _getStockBadgeColor(product.stockState),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            _getStockBadgeText(product.stockState, language),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // ── 2. Compact Card Content ───────────────────────────────────
+                if (hasBoundedH) Expanded(child: detailsSection) else detailsSection,
+              ],
+            );
+          },
         ),
       ),
     );

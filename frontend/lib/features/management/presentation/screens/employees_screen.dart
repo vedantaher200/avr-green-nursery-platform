@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/data/avr_repositories.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/enterprise_components.dart';
 
 class EmployeesScreen extends ConsumerStatefulWidget {
   const EmployeesScreen({super.key});
@@ -55,6 +56,59 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
     }
   }
 
+  void _showEmployeeProfile(Map<String, dynamic> emp) {
+    final name = '${emp['first_name'] ?? ''} ${emp['last_name'] ?? ''}'.trim();
+    final role = (emp['role'] ?? emp['role_name'] ?? 'staff').toString();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: AVRColors.enterpriseGreenSurface,
+              child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'E',
+                  style: const TextStyle(color: AVRColors.deepEmerald, fontWeight: FontWeight.w700)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: AVRTextStyles.titleMedium),
+                  Text(role.toUpperCase(), style: AVRTextStyles.labelSmall.copyWith(color: AVRColors.primaryGreen)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Email: ${emp['email'] ?? '-'}', style: AVRTextStyles.bodyMedium),
+            const SizedBox(height: 6),
+            Text('Phone: ${emp['phone'] ?? '-'}', style: AVRTextStyles.bodyMedium),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Text('Status: '),
+                StatusBadge(status: (emp['status'] ?? 'active').toString()),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Joined: ${(emp['created_at'] ?? '').toString().split('T').first}',
+              style: AVRTextStyles.bodySmall.copyWith(color: AVRColors.enterpriseTextSecondary),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+        ],
+      ),
+    );
+  }
+
   Future<void> _showStaffDialog({Map<String, dynamic>? existing}) async {
     final isEdit = existing != null;
     final formKey = GlobalKey<FormState>();
@@ -71,65 +125,68 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: Text(isEdit ? 'Edit Employee' : 'Add Employee'),
-          content: Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextFormField(
-                    controller: firstCtrl,
-                    decoration: const InputDecoration(labelText: 'First Name *'),
-                    validator: (v) => (v?.trim().isEmpty ?? true) ? 'Required' : null,
-                  ),
-                  const SizedBox(height: 8),
-                  TextFormField(controller: lastCtrl, decoration: const InputDecoration(labelText: 'Last Name')),
-                  const SizedBox(height: 8),
-                  if (!isEdit) ...[
-                    TextFormField(
-                      controller: emailCtrl,
-                      decoration: const InputDecoration(labelText: 'Work Email *'),
-                      validator: (v) => !(v?.contains('@') ?? false) ? 'Valid email required' : null,
+          content: SizedBox(
+            width: 420,
+            child: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CustomTextField(
+                      controller: firstCtrl,
+                      label: 'First Name *',
+                      validator: (v) => (v?.trim().isEmpty ?? true) ? 'Required' : null,
                     ),
-                    const SizedBox(height: 8),
-                  ],
-                  TextFormField(
-                    controller: phoneCtrl,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(labelText: 'Phone *'),
-                    validator: (v) => (v?.trim().length ?? 0) < 10 ? 'Min 10 digits' : null,
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    value: selectedRole,
-                    decoration: const InputDecoration(labelText: 'Role'),
-                    items: const [
-                      DropdownMenuItem(value: 'manager', child: Text('Branch Manager')),
-                      DropdownMenuItem(value: 'staff', child: Text('Nursery Staff')),
-                      DropdownMenuItem(value: 'delivery_agent', child: Text('Delivery Agent')),
+                    const SizedBox(height: 10),
+                    CustomTextField(controller: lastCtrl, label: 'Last Name'),
+                    const SizedBox(height: 10),
+                    if (!isEdit) ...[
+                      CustomTextField(
+                        controller: emailCtrl,
+                        label: 'Work Email *',
+                        validator: (v) => !(v?.contains('@') ?? false) ? 'Valid email required' : null,
+                      ),
+                      const SizedBox(height: 10),
                     ],
-                    onChanged: (v) => setDialogState(() => selectedRole = v ?? 'staff'),
-                  ),
-                  if (!isEdit) ...[
-                    const SizedBox(height: 8),
-                    TextFormField(
-                      controller: passCtrl,
-                      obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Initial Password (min 6) *'),
-                      validator: (v) => (v?.trim().length ?? 0) < 6 ? 'Min 6 chars' : null,
+                    CustomTextField(
+                      controller: phoneCtrl,
+                      label: 'Phone *',
+                      keyboardType: TextInputType.phone,
+                      validator: (v) => (v?.trim().length ?? 0) < 10 ? 'Min 10 digits' : null,
                     ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      value: selectedRole,
+                      decoration: const InputDecoration(labelText: 'Role'),
+                      items: const [
+                        DropdownMenuItem(value: 'manager', child: Text('Branch Manager')),
+                        DropdownMenuItem(value: 'staff', child: Text('Nursery Staff')),
+                        DropdownMenuItem(value: 'delivery_agent', child: Text('Delivery Agent')),
+                      ],
+                      onChanged: (v) => setDialogState(() => selectedRole = v ?? 'staff'),
+                    ),
+                    if (!isEdit) ...[
+                      const SizedBox(height: 10),
+                      CustomTextField(
+                        controller: passCtrl,
+                        label: 'Initial Password (min 6) *',
+                        obscureText: true,
+                        validator: (v) => (v?.trim().length ?? 0) < 6 ? 'Min 6 chars' : null,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            ElevatedButton(
+            PrimaryButton(
+              label: isEdit ? 'Save Changes' : 'Create Employee',
               onPressed: () {
                 if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
               },
-              child: Text(isEdit ? 'Save' : 'Create Employee'),
             ),
           ],
         ),
@@ -160,7 +217,7 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed: $e'), backgroundColor: AVRColors.danger),
+            SnackBar(content: Text('Failed: $e'), backgroundColor: AVRColors.error),
           );
         }
       }
@@ -170,6 +227,19 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
     phoneCtrl.dispose();
     emailCtrl.dispose();
     passCtrl.dispose();
+  }
+
+  Future<void> _deactivateStaff(Map<String, dynamic> emp) async {
+    final confirmed = await ConfirmationDialog.show(
+      context,
+      title: 'Deactivate Employee?',
+      message: 'Disable access for ${emp['first_name']} ${emp['last_name']}?',
+      confirmLabel: 'Deactivate',
+      destructive: true,
+    );
+    if (!confirmed) return;
+    await ref.read(managementRepositoryProvider).deleteStaff(emp['id'].toString());
+    await _loadAll();
   }
 
   Future<void> _markAttendance(String userId, String action, String status) async {
@@ -184,7 +254,7 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Attendance failed: $e'), backgroundColor: AVRColors.danger),
+          SnackBar(content: Text('Attendance failed: $e'), backgroundColor: AVRColors.error),
         );
       }
     }
@@ -194,224 +264,310 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 4,
-      child: Scaffold(
-        backgroundColor: AVRColors.backgroundLight,
-        appBar: AppBar(
-          title: const Text('Employees, Roles & Attendance', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-          backgroundColor: Colors.white,
-          elevation: 0,
-          actions: [
-            IconButton(icon: const Icon(Icons.refresh, color: AVRColors.forestGreen), onPressed: _loadAll),
-          ],
-          bottom: const TabBar(
-            isScrollable: true,
-            labelColor: AVRColors.forestGreen,
-            indicatorColor: AVRColors.forestGreen,
-            tabs: [
-              Tab(text: 'Employees'),
-              Tab(text: 'Attendance'),
-              Tab(text: 'Roles & Permissions'),
-              Tab(text: 'Activity Logs'),
-            ],
-          ),
-        ),
-        floatingActionButton: FloatingActionButton.extended(
-          backgroundColor: AVRColors.forestGreen,
-          foregroundColor: Colors.white,
-          onPressed: () => _showStaffDialog(),
-          icon: const Icon(Icons.person_add),
-          label: const Text('Add Staff'),
-        ),
-        body: _isLoading
-            ? const Center(child: CircularProgressIndicator(color: AVRColors.forestGreen))
-            : _error != null
-                ? Center(child: Text(_error!))
-                : TabBarView(
+      child: Column(
+        children: [
+          Container(
+            color: Theme.of(context).colorScheme.surface,
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionHeader(
+                  title: 'Employees, Roles & Attendance',
+                  subtitle: 'Team profiles, permission matrix, daily check-in/out & audit activity',
+                  trailing: Wrap(
+                    spacing: 8,
                     children: [
-                      // 1. Staff Tab
-                      ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
-                        itemCount: _staff.length,
-                        itemBuilder: (ctx, i) {
-                          final s = _staff[i];
-                          final name = '${s['first_name'] ?? ''} ${s['last_name'] ?? ''}'.trim();
-                          final role = (s['role'] ?? s['role_name'] ?? 'staff').toString();
-                          final isOwner = role == 'owner';
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            child: ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor: AVRColors.forestGreenSurface,
-                                child: const Icon(Icons.badge_outlined, color: AVRColors.forestGreen),
+                      OutlinedButton.icon(
+                        onPressed: _loadAll,
+                        icon: const Icon(Icons.refresh_rounded, size: 17),
+                        label: const Text('Refresh'),
+                      ),
+                      PrimaryButton(
+                        label: 'Add Staff',
+                        icon: Icons.person_add_outlined,
+                        onPressed: () => _showStaffDialog(),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const TabBar(
+                  isScrollable: true,
+                  tabs: [
+                    Tab(text: 'Directory'),
+                    Tab(text: 'Attendance'),
+                    Tab(text: 'Roles & Permissions'),
+                    Tab(text: 'Activity Logs'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _isLoading
+                ? const LoadingStateWidget(message: 'Loading employee directory...')
+                : _error != null
+                    ? ErrorStateWidget(message: _error!, onRetry: _loadAll)
+                    : TabBarView(
+                        children: [
+                          // 1. Directory
+                          SingleChildScrollView(
+                            child: EnterprisePageContainer(
+                              child: DataTableWidget<Map<String, dynamic>>(
+                                items: _staff,
+                                emptyIcon: Icons.badge_outlined,
+                                emptyTitle: 'No staff found',
+                                emptySubtitle: 'Add nursery managers, floor staff, or delivery riders.',
+                                onRowTap: _showEmployeeProfile,
+                                columns: [
+                                  EnterpriseColumn<Map<String, dynamic>>(
+                                    label: 'EMPLOYEE',
+                                    cellBuilder: (s) => Text('${s['first_name'] ?? ''} ${s['last_name'] ?? ''}'.trim(),
+                                        style: AVRTextStyles.titleSmall),
+                                  ),
+                                  EnterpriseColumn<Map<String, dynamic>>(
+                                    label: 'ROLE',
+                                    cellBuilder: (s) => Text((s['role'] ?? s['role_name'] ?? 'staff').toString().toUpperCase()),
+                                  ),
+                                  EnterpriseColumn<Map<String, dynamic>>(
+                                    label: 'CONTACT',
+                                    cellBuilder: (s) => Text('${s['email'] ?? ''}\n${s['phone'] ?? ''}'),
+                                  ),
+                                  EnterpriseColumn<Map<String, dynamic>>(
+                                    label: 'STATUS',
+                                    cellBuilder: (s) => StatusBadge(status: (s['status'] ?? 'active').toString()),
+                                  ),
+                                  EnterpriseColumn<Map<String, dynamic>>(
+                                    label: 'ACTIONS',
+                                    cellBuilder: (s) {
+                                      final isOwner = (s['role'] ?? s['role_name']) == 'owner';
+                                      return Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          IconButton(
+                                            icon: const Icon(Icons.visibility_outlined, size: 18),
+                                            onPressed: () => _showEmployeeProfile(s),
+                                          ),
+                                          if (!isOwner)
+                                            IconButton(
+                                              icon: const Icon(Icons.edit_outlined, size: 18),
+                                              onPressed: () => _showStaffDialog(existing: s),
+                                            ),
+                                          if (!isOwner)
+                                            IconButton(
+                                              icon: const Icon(Icons.block_outlined, size: 18, color: AVRColors.error),
+                                              onPressed: () => _deactivateStaff(s),
+                                            ),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ],
+                                mobileCardBuilder: (_, s) {
+                                  final name = '${s['first_name'] ?? ''} ${s['last_name'] ?? ''}'.trim();
+                                  final role = (s['role'] ?? s['role_name'] ?? 'staff').toString();
+                                  final isOwner = role == 'owner';
+                                  return Card(
+                                    child: ListTile(
+                                      onTap: () => _showEmployeeProfile(s),
+                                      leading: const CircleAvatar(
+                                        backgroundColor: AVRColors.enterpriseGreenSurface,
+                                        child: Icon(Icons.badge_outlined, color: AVRColors.primaryGreen),
+                                      ),
+                                      title: Text(name, style: AVRTextStyles.titleSmall),
+                                      subtitle: Text('${role.toUpperCase()} • ${s['phone'] ?? ''}'),
+                                      trailing: isOwner
+                                          ? StatusBadge(status: (s['status'] ?? 'active').toString())
+                                          : PopupMenuButton<String>(
+                                              onSelected: (v) {
+                                                if (v == 'view') _showEmployeeProfile(s);
+                                                if (v == 'edit') _showStaffDialog(existing: s);
+                                                if (v == 'deactivate') _deactivateStaff(s);
+                                              },
+                                              itemBuilder: (_) => const [
+                                                PopupMenuItem(value: 'view', child: Text('Profile')),
+                                                PopupMenuItem(value: 'edit', child: Text('Edit')),
+                                                PopupMenuItem(value: 'deactivate', child: Text('Deactivate')),
+                                              ],
+                                            ),
+                                    ),
+                                  );
+                                },
                               ),
-                              title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                              subtitle: Text('${role.toUpperCase()} • ${s['email'] ?? ''}\n${s['phone'] ?? ''} • Status: ${s['status'] ?? 'active'}'),
-                              isThreeLine: true,
-                              trailing: isOwner
-                                  ? null
-                                  : PopupMenuButton<String>(
-                                      onSelected: (v) async {
-                                        if (v == 'edit') _showStaffDialog(existing: s);
-                                        if (v == 'deactivate') {
-                                          await ref.read(managementRepositoryProvider).deleteStaff(s['id'].toString());
+                            ),
+                          ),
+
+                          // 2. Attendance
+                          SingleChildScrollView(
+                            child: EnterprisePageContainer(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SectionHeader(
+                                    title: 'Daily Attendance • $_attendanceDate',
+                                    trailing: OutlinedButton.icon(
+                                      icon: const Icon(Icons.calendar_today_outlined, size: 16),
+                                      label: const Text('Change Date'),
+                                      onPressed: () async {
+                                        final picked = await showDatePicker(
+                                          context: context,
+                                          initialDate: DateTime.tryParse(_attendanceDate) ?? DateTime.now(),
+                                          firstDate: DateTime(2024),
+                                          lastDate: DateTime(2030),
+                                        );
+                                        if (picked != null) {
+                                          setState(() => _attendanceDate = picked.toIso8601String().split('T').first);
                                           await _loadAll();
                                         }
                                       },
-                                      itemBuilder: (ctx) => const [
-                                        PopupMenuItem(value: 'edit', child: Text('Edit')),
-                                        PopupMenuItem(value: 'deactivate', child: Text('Deactivate')),
-                                      ],
-                                    ),
-                            ),
-                          );
-                        },
-                      ),
-
-                      // 2. Attendance Tab
-                      Column(
-                        children: [
-                          Container(
-                            color: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text('Date: $_attendanceDate', style: const TextStyle(fontWeight: FontWeight.bold)),
-                                TextButton.icon(
-                                  icon: const Icon(Icons.calendar_today, size: 16),
-                                  label: const Text('Change Date'),
-                                  onPressed: () async {
-                                    final picked = await showDatePicker(
-                                      context: context,
-                                      initialDate: DateTime.tryParse(_attendanceDate) ?? DateTime.now(),
-                                      firstDate: DateTime(2024),
-                                      lastDate: DateTime(2030),
-                                    );
-                                    if (picked != null) {
-                                      setState(() => _attendanceDate = picked.toIso8601String().split('T').first);
-                                      await _loadAll();
-                                    }
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                          Expanded(
-                            child: ListView.builder(
-                              padding: const EdgeInsets.all(16),
-                              itemCount: _staff.length,
-                              itemBuilder: (ctx, i) {
-                                final s = _staff[i];
-                                final uid = s['id'].toString();
-                                final rec = _attendance.cast<Map<String, dynamic>?>().firstWhere(
-                                      (a) => a?['user_id']?.toString() == uid,
-                                      orElse: () => null,
-                                    );
-                                final status = rec?['status']?.toString() ?? 'unmarked';
-                                return Card(
-                                  margin: const EdgeInsets.only(bottom: 10),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(12),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Text('${s['first_name']} ${s['last_name']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                                            Text(status.toUpperCase(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AVRColors.forestGreen)),
-                                          ],
-                                        ),
-                                        if (rec != null)
-                                          Text(
-                                            'In: ${rec['check_in']?.toString().split('T').last.split('.').first ?? '-'} • Out: ${rec['check_out']?.toString().split('T').last.split('.').first ?? '-'}',
-                                            style: const TextStyle(fontSize: 11.5, color: Colors.grey),
-                                          ),
-                                        const SizedBox(height: 8),
-                                        Wrap(
-                                          spacing: 6,
-                                          children: [
-                                            OutlinedButton(
-                                              onPressed: () => _markAttendance(uid, 'check_in', 'present'),
-                                              child: const Text('Check In'),
-                                            ),
-                                            OutlinedButton(
-                                              onPressed: () => _markAttendance(uid, 'check_out', 'present'),
-                                              child: const Text('Check Out'),
-                                            ),
-                                            TextButton(
-                                              onPressed: () => _markAttendance(uid, 'mark', 'absent'),
-                                              child: const Text('Absent'),
-                                            ),
-                                            TextButton(
-                                              onPressed: () => _markAttendance(uid, 'mark', 'leave'),
-                                              child: const Text('Leave'),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
                                     ),
                                   ),
-                                );
-                              },
+                                  const SizedBox(height: 16),
+                                  ..._staff.map((s) {
+                                    final uid = s['id'].toString();
+                                    final rec = _attendance.cast<Map<String, dynamic>?>().firstWhere(
+                                          (a) => a?['user_id']?.toString() == uid,
+                                          orElse: () => null,
+                                        );
+                                    final status = rec?['status']?.toString() ?? 'unmarked';
+                                    return Card(
+                                      margin: const EdgeInsets.only(bottom: 10),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(14),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                Text('${s['first_name']} ${s['last_name']}', style: AVRTextStyles.titleSmall),
+                                                StatusBadge(status: status),
+                                              ],
+                                            ),
+                                            if (rec != null)
+                                              Padding(
+                                                padding: const EdgeInsets.only(top: 4),
+                                                child: Text(
+                                                  'Check In: ${rec['check_in']?.toString().split('T').last.split('.').first ?? '-'} • '
+                                                  'Check Out: ${rec['check_out']?.toString().split('T').last.split('.').first ?? '-'}',
+                                                  style: AVRTextStyles.bodySmall.copyWith(color: AVRColors.enterpriseTextSecondary),
+                                                ),
+                                              ),
+                                            const SizedBox(height: 10),
+                                            Wrap(
+                                              spacing: 8,
+                                              runSpacing: 6,
+                                              children: [
+                                                OutlinedButton(
+                                                  onPressed: () => _markAttendance(uid, 'check_in', 'present'),
+                                                  child: const Text('Check In'),
+                                                ),
+                                                OutlinedButton(
+                                                  onPressed: () => _markAttendance(uid, 'check_out', 'present'),
+                                                  child: const Text('Check Out'),
+                                                ),
+                                                TextButton(
+                                                  onPressed: () => _markAttendance(uid, 'mark', 'absent'),
+                                                  child: const Text('Absent'),
+                                                ),
+                                                TextButton(
+                                                  onPressed: () => _markAttendance(uid, 'mark', 'leave'),
+                                                  child: const Text('Leave'),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          // 3. Roles & Permissions
+                          SingleChildScrollView(
+                            child: EnterprisePageContainer(
+                              child: Column(
+                                children: _roles.map((r) {
+                                  final perms = (r['permissions'] as List<dynamic>? ?? []);
+                                  return Card(
+                                    margin: const EdgeInsets.only(bottom: 12),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(16),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            (r['name'] ?? '').toString().toUpperCase(),
+                                            style: AVRTextStyles.titleMedium.copyWith(color: AVRColors.primaryGreen),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            r['description']?.toString() ?? '',
+                                            style: AVRTextStyles.bodySmall.copyWith(color: AVRColors.enterpriseTextSecondary),
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Wrap(
+                                            spacing: 6,
+                                            runSpacing: 6,
+                                            children: perms
+                                                .map((p) => Chip(label: Text(p.toString(), style: const TextStyle(fontSize: 11))))
+                                                .toList(),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                          ),
+
+                          // 4. Activity Audit Logs
+                          SingleChildScrollView(
+                            child: EnterprisePageContainer(
+                              child: DataTableWidget<Map<String, dynamic>>(
+                                items: _auditLogs,
+                                emptyIcon: Icons.history_edu_outlined,
+                                emptyTitle: 'No activity logs yet',
+                                emptySubtitle: 'Authorized employee actions are automatically recorded here.',
+                                columns: [
+                                  EnterpriseColumn<Map<String, dynamic>>(
+                                    label: 'ACTION',
+                                    cellBuilder: (a) => Text(a['action']?.toString() ?? '', style: AVRTextStyles.titleSmall),
+                                  ),
+                                  EnterpriseColumn<Map<String, dynamic>>(
+                                    label: 'USER',
+                                    cellBuilder: (a) => Text('${a['first_name'] ?? ''} (${a['email'] ?? 'user'})'),
+                                  ),
+                                  EnterpriseColumn<Map<String, dynamic>>(
+                                    label: 'RESOURCE',
+                                    cellBuilder: (a) => Text((a['resource'] ?? a['entity_type'] ?? '').toString()),
+                                  ),
+                                  EnterpriseColumn<Map<String, dynamic>>(
+                                    label: 'TIMESTAMP',
+                                    cellBuilder: (a) => Text((a['created_at'] ?? '').toString().split('.').first),
+                                  ),
+                                ],
+                                mobileCardBuilder: (_, a) => Card(
+                                  child: ListTile(
+                                    leading: const Icon(Icons.history_edu_outlined, color: AVRColors.primaryGreen),
+                                    title: Text(a['action']?.toString() ?? '', style: AVRTextStyles.titleSmall),
+                                    subtitle: Text(
+                                      '${a['first_name'] ?? ''} (${a['email'] ?? 'user'}) • ${(a['created_at'] ?? '').toString().split('.').first}',
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ],
                       ),
-
-                      // 3. Roles & Permissions Tab
-                      ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _roles.length,
-                        itemBuilder: (ctx, i) {
-                          final r = _roles[i];
-                          final perms = (r['permissions'] as List<dynamic>? ?? []);
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text((r['name'] ?? '').toString().toUpperCase(), style: const TextStyle(fontWeight: FontWeight.bold, color: AVRColors.forestGreen)),
-                                  const SizedBox(height: 4),
-                                  Text(r['description']?.toString() ?? '', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                                  const SizedBox(height: 8),
-                                  Wrap(
-                                    spacing: 6,
-                                    runSpacing: 6,
-                                    children: perms.map((p) => Chip(label: Text(p.toString(), style: const TextStyle(fontSize: 11)), visualDensity: VisualDensity.compact)).toList(),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-
-                      // 4. Activity Audit Logs Tab
-                      _auditLogs.isEmpty
-                          ? const Center(child: Text('No activity logs recorded yet.'))
-                          : ListView.builder(
-                              padding: const EdgeInsets.all(16),
-                              itemCount: _auditLogs.length,
-                              itemBuilder: (ctx, i) {
-                                final a = _auditLogs[i];
-                                return Card(
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  child: ListTile(
-                                    leading: const Icon(Icons.history_edu_outlined, color: AVRColors.forestGreen),
-                                    title: Text(a['action']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                    subtitle: Text(
-                                      '${a['first_name'] ?? ''} (${a['email'] ?? 'user'}) • ${a['resource'] ?? a['entity_type'] ?? ''} • ${(a['created_at'] ?? '').toString().split('.').first}',
-                                      style: const TextStyle(fontSize: 11.5),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                    ],
-                  ),
+          ),
+        ],
       ),
     );
   }

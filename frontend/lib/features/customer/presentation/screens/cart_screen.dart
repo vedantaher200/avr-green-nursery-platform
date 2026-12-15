@@ -13,32 +13,32 @@ class CartScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cart = ref.watch(cartProvider);
 
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: AVRColors.backgroundLight,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: Row(
           children: [
             Text(
               ref.tr('my_garden_cart'),
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AVRColors.textPrimary),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
             ),
             if (!cart.isEmpty) ...[
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AVRColors.forestGreenSurface,
+                  color: AVRColors.enterpriseGreenSurface,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   '${cart.totalItemCount} items',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AVRColors.forestGreen),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AVRColors.primaryGreen),
                 ),
               ),
             ],
           ],
         ),
-        backgroundColor: Colors.white,
         elevation: 0,
         actions: [
           if (!cart.isEmpty)

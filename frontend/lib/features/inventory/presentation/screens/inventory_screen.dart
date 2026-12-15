@@ -1,10 +1,11 @@
-import '../../../../core/localization/app_strings.dart';
-import '../../../../core/widgets/language_selector_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/data/avr_repositories.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_product_image.dart';
+import '../../../../core/widgets/enterprise_components.dart';
 import '../../data/models/owner_inventory_models.dart';
 import '../../data/providers/owner_inventory_provider.dart';
 
@@ -42,101 +43,86 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> with SingleTi
     final overviewAsync = ref.watch(ownerInventoryOverviewProvider);
 
     return Scaffold(
-      backgroundColor: AVRColors.backgroundLight,
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              ref.tr('nursery_supply_inventory'),
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: AVRColors.textPrimary),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: Column(
+        children: [
+          Container(
+            color: Theme.of(context).colorScheme.surface,
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionHeader(
+                  title: ref.tr('nursery_supply_inventory'),
+                  subtitle: '${ref.tr('tab_ready_stock')} • ${ref.tr('tab_future_batches')} • ${ref.tr('tab_prebookings')}',
+                  trailing: Wrap(
+                    spacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.store_outlined, size: 16),
+                        label: const Text('Suppliers & Transfers'),
+                        onPressed: () => context.push('/suppliers'),
+                      ),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.campaign_outlined, size: 16),
+                        label: const Text('Broadcast'),
+                        onPressed: () => _showPublishAnnouncementDialog(),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.refresh_rounded),
+                        tooltip: ref.tr('refresh_inventory_tooltip'),
+                        onPressed: () => ref.invalidate(ownerInventoryOverviewProvider),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TabBar(
+                  controller: _tabController,
+                  isScrollable: true,
+                  tabs: [
+                    Tab(text: ref.tr('tab_ready_stock')),
+                    Tab(text: ref.tr('tab_future_batches')),
+                    Tab(text: ref.tr('tab_prebookings')),
+                    Tab(text: ref.tr('tab_broadcasts')),
+                  ],
+                ),
+              ],
             ),
-            Text(
-              '${ref.tr('tab_ready_stock')} • ${ref.tr('tab_future_batches')} • ${ref.tr('tab_prebookings')}',
-              style: const TextStyle(fontSize: 11, color: AVRColors.textSecondary, fontWeight: FontWeight.w500),
-            ),
-          ],
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        actions: [
-          const LanguageSelectorButton(),
-          IconButton(
-            icon: const Icon(Icons.local_shipping_outlined, color: AVRColors.forestGreen),
-            tooltip: 'Suppliers, POs & Transfers',
-            onPressed: () => context.push('/suppliers'),
           ),
-          IconButton(
-            icon: const Icon(Icons.campaign_outlined, color: AVRColors.forestGreen),
-            tooltip: ref.tr('publish_announcement_tooltip'),
-            onPressed: () => _showPublishAnnouncementDialog(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh, color: AVRColors.textSecondary),
-            tooltip: ref.tr('refresh_inventory_tooltip'),
-            onPressed: () => ref.invalidate(ownerInventoryOverviewProvider),
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: AVRColors.forestGreen,
-          unselectedLabelColor: Colors.grey.shade600,
-          indicatorColor: AVRColors.forestGreen,
-          indicatorWeight: 3,
-          labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
-          tabs: [
-            Tab(text: ref.tr('tab_ready_stock')),
-            Tab(text: ref.tr('tab_future_batches')),
-            Tab(text: ref.tr('tab_prebookings')),
-            Tab(text: ref.tr('tab_broadcasts')),
-          ],
-        ),
-      ),
-      body: overviewAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AVRColors.forestGreen),
-        ),
-        error: (err, _) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, size: 40, color: AVRColors.error),
-              const SizedBox(height: 12),
-              Text('Unable to load nursery stock: $err'),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: () => ref.invalidate(ownerInventoryOverviewProvider),
-                child: Text(ref.tr('retry')),
+          Expanded(
+            child: overviewAsync.when(
+              loading: () => const LoadingStateWidget(message: 'Loading greenhouse inventory...'),
+              error: (err, _) => ErrorStateWidget(
+                message: 'Unable to load nursery stock: $err',
+                onRetry: () => ref.invalidate(ownerInventoryOverviewProvider),
               ),
-            ],
-          ),
-        ),
-        data: (overview) {
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
-              child: Column(
-                children: [
-                  // ── Top Supply KPI Summary Ribbon ───────────────────────────
-                  _buildKpiRibbon(overview),
-
-                  // ── Tab Content Views ───────────────────────────────────────
-                  Expanded(
-                    child: TabBarView(
-                      controller: _tabController,
+              data: (overview) {
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1120),
+                    child: Column(
                       children: [
-                        _buildReadyStockTab(overview),
-                        _buildFutureBatchesTab(overview),
-                        _buildPreBookingsTab(overview),
-                        _buildBroadcastsTab(overview),
+                        _buildKpiRibbon(overview),
+                        Expanded(
+                          child: TabBarView(
+                            controller: _tabController,
+                            children: [
+                              _buildReadyStockTab(overview),
+                              _buildFutureBatchesTab(overview),
+                              _buildPreBookingsTab(overview),
+                              _buildBroadcastsTab(overview),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                ],
-              ),
+                );
+              },
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -161,7 +147,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> with SingleTi
             const SizedBox(width: 8),
             _buildRibbonPill(ref.tr('tab_future_batches'), '${_formatNum(overview.totalFutureProduction)} Plants', Icons.schedule, Colors.blueGrey),
             const SizedBox(width: 8),
-            _buildRibbonPill(ref.tr('next_batch_date'), overview.expectedProductionDate ?? '10 Oct 2026', Icons.event_available, AVRColors.warning),
+            _buildRibbonPill(ref.tr('next_batch_date'), overview.expectedProductionDate ?? 'TBD', Icons.event_available, AVRColors.warning),
             const SizedBox(width: 8),
             _buildRibbonPill(ref.tr('pending_prebooks'), '${overview.pendingPrebookingsCount} Requests', Icons.pending_actions, AVRColors.error),
           ],
@@ -351,23 +337,41 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> with SingleTi
           const Divider(height: 16),
 
           // Stock Breakdown & Action Buttons
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               _buildStockCounter(ref.tr('tab_ready_stock'), '${_formatNum(p.readyStock)} plants', AVRColors.success),
               _buildStockCounter(ref.tr('tab_future_batches'), '${_formatNum(p.futureStock)} plants', Colors.blueGrey),
-              _buildStockCounter(ref.tr('expected_ready_date'), p.expectedReadyDate?.split('T')[0] ?? 'In 10 days', AVRColors.warning),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AVRColors.forestGreen,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                ),
-                icon: const Icon(Icons.edit, size: 12),
-                label: Text(ref.tr('manage_stock')),
-                onPressed: () => _showManageStockDialog(p),
+              _buildStockCounter(ref.tr('expected_ready_date'), p.expectedReadyDate?.split('T')[0] ?? 'TBD', AVRColors.warning),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                    icon: const Icon(Icons.history_rounded, size: 13),
+                    label: const Text('Movements'),
+                    onPressed: () => _showMovementsDialog(p),
+                  ),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AVRColors.primaryGreen,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                    icon: const Icon(Icons.edit, size: 12),
+                    label: Text(ref.tr('manage_stock')),
+                    onPressed: () => _showManageStockDialog(p),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1046,6 +1050,67 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> with SingleTi
         ),
       );
     }
+  }
+
+  Future<void> _showMovementsDialog(OwnerProductModel product) async {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Stock History • ${product.commonName}', style: AVRTextStyles.titleMedium),
+        content: SizedBox(
+          width: 480,
+          height: 360,
+          child: FutureBuilder<List<Map<String, dynamic>>>(
+            future: ref.read(inventoryRepositoryProvider).movements(product.id),
+            builder: (ctx, snap) {
+              if (snap.connectionState == ConnectionState.waiting) {
+                return const LoadingStateWidget(message: 'Loading movements...');
+              }
+              if (snap.hasError) {
+                return ErrorStateWidget(message: '${snap.error}');
+              }
+              final rows = snap.data ?? const [];
+              if (rows.isEmpty) {
+                return const EmptyStateWidget(
+                  icon: Icons.history_rounded,
+                  title: 'No Stock Movements',
+                  subtitle: 'Stock purchases, sales, and adjustments for this plant will appear here.',
+                );
+              }
+              return ListView.separated(
+                itemCount: rows.length,
+                separatorBuilder: (_, __) => const Divider(height: 1),
+                itemBuilder: (ctx, i) {
+                  final m = rows[i];
+                  final qty = int.tryParse((m['quantity'] ?? 0).toString()) ?? 0;
+                  final isOut = (m['type'] ?? '').toString().contains('out') || qty < 0;
+                  return ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      isOut ? Icons.south_east_rounded : Icons.north_east_rounded,
+                      color: isOut ? AVRColors.terracotta : AVRColors.success,
+                      size: 18,
+                    ),
+                    title: Text(
+                      '${(m['type'] ?? 'adjustment').toString().toUpperCase()} (${qty > 0 ? '+$qty' : '$qty'})',
+                      style: AVRTextStyles.titleSmall,
+                    ),
+                    subtitle: Text(
+                      '${m['notes'] ?? ''} • ${(m['created_at'] ?? '').toString().split('T').first}',
+                      style: AVRTextStyles.bodySmall,
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+        ],
+      ),
+    );
   }
 
   String _formatNum(int num) {

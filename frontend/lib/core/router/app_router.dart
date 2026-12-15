@@ -40,13 +40,33 @@ import '../shell/main_shell.dart';
 // GoRouter Configuration with Role-Based Guards
 // ─────────────────────────────────────────────────────────────────────────────
 
+class _AuthRefreshNotifier extends ChangeNotifier {
+  _AuthRefreshNotifier(Ref ref) {
+    _sub = ref.listen<AuthState>(
+      authStateProvider,
+      (_, __) => notifyListeners(),
+    );
+  }
+
+  late final ProviderSubscription<AuthState> _sub;
+
+  @override
+  void dispose() {
+    _sub.close();
+    super.dispose();
+  }
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authStateProvider);
+  final refreshNotifier = _AuthRefreshNotifier(ref);
+  ref.onDispose(refreshNotifier.dispose);
 
   return GoRouter(
     initialLocation: '/login',
-    debugLogDiagnostics: true,
+    refreshListenable: refreshNotifier,
+    debugLogDiagnostics: false,
     redirect: (context, state) {
+      final authState = ref.read(authStateProvider);
       final isAuthenticated = authState.isAuthenticated;
       final isAuthRoute = state.matchedLocation.startsWith('/login') ||
           state.matchedLocation.startsWith('/register') ||
@@ -92,14 +112,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (authState.isDeliveryAgent &&
           !(path.startsWith('/deliveries') ||
               path.startsWith('/orders') ||
-              path.startsWith('/notifications'))) {
+              path.startsWith('/notifications') ||
+              path.startsWith('/settings'))) {
         return '/deliveries';
       }
-      if (authState.isStaff &&
-          (path.startsWith('/employees') || path.startsWith('/settings'))) {
+      if (authState.isStaff && path.startsWith('/employees')) {
         return '/dashboard';
       }
-      if (authState.isSuperAdmin && !path.startsWith('/superadmin')) {
+      if (authState.isSuperAdmin &&
+          !(path.startsWith('/superadmin') ||
+              path.startsWith('/notifications') ||
+              path.startsWith('/settings'))) {
         return '/superadmin';
       }
       return null;

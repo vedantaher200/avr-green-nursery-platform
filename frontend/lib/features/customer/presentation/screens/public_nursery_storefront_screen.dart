@@ -16,9 +16,12 @@ class PublicNurseryStorefrontScreen extends ConsumerWidget {
     final nurseriesAsync = ref.watch(nearbyNurseriesProvider);
     
     return Scaffold(
-      backgroundColor: AVRColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: nurseriesAsync.when(
         data: (nurseries) {
+          if (nurseries.isEmpty) {
+            return const Center(child: Text('No nurseries found.'));
+          }
           final nursery = nurseries.firstWhere((n) => n.id == nurseryId, orElse: () => nurseries.first);
           return CustomScrollView(
             slivers: [
@@ -33,8 +36,8 @@ class PublicNurseryStorefrontScreen extends ConsumerWidget {
                   background: Stack(
                     fit: StackFit.expand,
                     children: [
-                      Image.asset('assets/images/nursery_cover_placeholder.jpg', fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: AVRColors.forestGreen)),
-                      Container(color: Colors.black.withOpacity(0.4)),
+                      Image.asset('assets/images/nursery_cover_placeholder.jpg', fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: AVRColors.deepEmerald)),
+                      Container(color: Colors.black.withValues(alpha: 0.4)),
                     ],
                   ),
                 ),

@@ -146,58 +146,55 @@ class _OwnerOffersScreenState extends ConsumerState<OwnerOffersScreen> {
   }
 
   Widget _buildOwnerCampaignCard(BuildContext context, Map<String, dynamic> o) {
-    final status = (o['dynamic_status'] ?? o['status'] ?? 'active').toString().toLowerCase();
+    final status =
+        (o['dynamic_status'] ?? o['status'] ?? 'active').toString().toLowerCase();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     Color statusColor;
-    Color statusBg;
     switch (status) {
       case 'active':
-        statusColor = AVRColors.forestGreen;
-        statusBg = AVRColors.forestGreenSurface;
+        statusColor = AVRColors.primaryGreen;
         break;
       case 'scheduled':
-        statusColor = Colors.blue.shade700;
-        statusBg = Colors.blue.shade50;
+        statusColor = AVRColors.info;
         break;
       case 'paused':
         statusColor = AVRColors.warning;
-        statusBg = Colors.amber.shade50;
         break;
       case 'expired':
-        statusColor = Colors.grey.shade700;
-        statusBg = Colors.grey.shade200;
+        statusColor = AVRColors.enterpriseTextSecondary;
         break;
       default:
-        statusColor = Colors.grey.shade600;
-        statusBg = Colors.grey.shade100;
+        statusColor = AVRColors.enterpriseTextSecondary;
     }
 
     final discountVal = o['discount_value'] ?? 0;
     final discountType = o['discount_type'] ?? 'percentage';
-    final discountLabel = discountType == 'percentage' ? '$discountVal% OFF' : '₹$discountVal OFF';
+    final discountLabel =
+        discountType == 'percentage' ? '$discountVal% OFF' : '₹$discountVal OFF';
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AVRColors.borderPromotional.withValues(alpha: 0.65), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: AVRColors.goldDark.withValues(alpha: 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: isDark ? AVRColors.cardDark : AVRColors.whiteSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? AVRColors.borderDark : AVRColors.enterpriseBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Row
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0xFFF9FAF8),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
-              border: Border(bottom: BorderSide(color: Colors.grey.shade100)),
+              color: isDark
+                  ? AVRColors.backgroundDark
+                  : AVRColors.warmIvory.withValues(alpha: 0.7),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
+              border: Border(
+                bottom: BorderSide(
+                  color: isDark ? AVRColors.borderDark : AVRColors.enterpriseBorder,
+                ),
+              ),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -205,29 +202,43 @@ class _OwnerOffersScreenState extends ConsumerState<OwnerOffersScreen> {
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(color: statusBg, borderRadius: BorderRadius.circular(4)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
                       child: Text(
                         status.toUpperCase(),
-                        style: TextStyle(color: statusColor, fontSize: 9.5, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: statusColor,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      o['event_label'] ?? '🌿 Nursery Offer',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AVRColors.textPrimary),
+                      (o['event_label'] ?? 'Nursery Offer').toString(),
+                      style: Theme.of(context).textTheme.labelMedium,
                     ),
                   ],
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD98E27),
-                    borderRadius: BorderRadius.circular(4),
+                    color: AVRColors.warning,
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     discountLabel,
-                    style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w900),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ],
@@ -398,6 +409,7 @@ class _CreateOfferModal extends ConsumerStatefulWidget {
 
 class _CreateOfferModalState extends ConsumerState<_CreateOfferModal> {
   final _titleCtrl = TextEditingController();
+  final _eventLabelCtrl = TextEditingController(text: '🌿 Farmer Festival Offer');
   final _descCtrl = TextEditingController();
   final _discountValCtrl = TextEditingController(text: '10');
   final _minQtyCtrl = TextEditingController(text: '2');
@@ -406,7 +418,6 @@ class _CreateOfferModalState extends ConsumerState<_CreateOfferModal> {
 
   String _discountType = 'percentage';
   String _selectedCrop = 'Tomato';
-  String _eventLabel = '🌿 Farmer Festival Offer';
   bool _isPrebooking = false;
   bool _isSaving = false;
 
@@ -415,6 +426,7 @@ class _CreateOfferModalState extends ConsumerState<_CreateOfferModal> {
   @override
   void dispose() {
     _titleCtrl.dispose();
+    _eventLabelCtrl.dispose();
     _descCtrl.dispose();
     _discountValCtrl.dispose();
     _minQtyCtrl.dispose();
@@ -425,10 +437,11 @@ class _CreateOfferModalState extends ConsumerState<_CreateOfferModal> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: isDark ? AVRColors.cardDark : AVRColors.whiteSurface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       padding: EdgeInsets.only(
         top: 16,
@@ -486,7 +499,9 @@ class _CreateOfferModalState extends ConsumerState<_CreateOfferModal> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        _eventLabel,
+                        _eventLabelCtrl.text.trim().isEmpty
+                            ? 'Nursery Offer'
+                            : _eventLabelCtrl.text.trim(),
                         style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AVRColors.forestGreenDark),
                       ),
                       Container(
@@ -531,10 +546,10 @@ class _CreateOfferModalState extends ConsumerState<_CreateOfferModal> {
 
             // Event Label
             _buildTextField(
-              controller: TextEditingController(text: _eventLabel),
+              controller: _eventLabelCtrl,
               label: 'Event / Festival Label',
               hint: 'E.g. 🌿 Farmer Festival Offer, 🔥 Pre-Booking Offer',
-              onChanged: (val) => setState(() => _eventLabel = val),
+              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 10),
 
@@ -575,7 +590,7 @@ class _CreateOfferModalState extends ConsumerState<_CreateOfferModal> {
                         contentPadding: EdgeInsets.zero,
                         title: Text(_isPrebooking ? 'Yes' : 'No', style: const TextStyle(fontSize: 12)),
                         value: _isPrebooking,
-                        activeColor: AVRColors.forestGreen,
+                        activeThumbColor: AVRColors.primaryGreen,
                         onChanged: (val) => setState(() => _isPrebooking = val),
                       ),
                     ],
@@ -769,7 +784,9 @@ class _CreateOfferModalState extends ConsumerState<_CreateOfferModal> {
         'startDate': startDate.toIso8601String(),
         'endDate': endDate.toIso8601String(),
         'isPrebookingOffer': _isPrebooking,
-        'eventLabel': _eventLabel,
+        'eventLabel': _eventLabelCtrl.text.trim().isEmpty
+            ? '🌿 Farmer Festival Offer'
+            : _eventLabelCtrl.text.trim(),
         'termsConditions': 'Valid for local nursery dispatch and pickup.',
       };
 

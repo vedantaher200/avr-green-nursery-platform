@@ -32,17 +32,10 @@ class CategoryCard extends ConsumerWidget {
       _ => category.label,
     };
 
-    // Image asset path – expect assets/category_images/<id>.png
-    final imagePath = 'assets/category_images/${category.id}.png';
-    // Try loading image asset; if fails, fallback to emoji text.
-    final imageWidget = Image.asset(
-      imagePath,
-      fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => Center(
-        child: Text(
-          category.emoji,
-          style: const TextStyle(fontSize: 24),
-        ),
+    final imageWidget = Center(
+      child: Text(
+        category.emoji,
+        style: const TextStyle(fontSize: 24),
       ),
     );
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/enterprise_components.dart';
 import '../../data/providers/auth_provider.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
@@ -17,6 +18,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _newPassCtrl = TextEditingController();
   bool _isLoading = false;
   bool _tokenRequested = false;
+  bool _obscurePass = true;
   String? _devTokenHint;
 
   @override
@@ -29,7 +31,12 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   Future<void> _requestToken() async {
     final id = _identifierCtrl.text.trim();
-    if (id.isEmpty) return;
+    if (id.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter email or mobile number'), backgroundColor: AVRColors.error),
+      );
+      return;
+    }
     setState(() => _isLoading = true);
     try {
       final res = await ref.read(authStateProvider.notifier).forgotPassword(id);
@@ -44,7 +51,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(res['message']?.toString() ?? 'Reset instructions generated'),
-            backgroundColor: AVRColors.forestGreen,
+            backgroundColor: AVRColors.primaryGreen,
           ),
         );
       }
@@ -97,15 +104,15 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final border = theme.dividerTheme.color ?? AVRColors.enterpriseBorder;
+
     return Scaffold(
-      backgroundColor: AVRColors.backgroundLight,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Reset Password / PIN', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-        backgroundColor: Colors.white,
-        foregroundColor: AVRColors.textPrimary,
-        elevation: 0,
+        title: const Text('Reset Password / PIN'),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.go('/login'),
         ),
       ),
@@ -115,95 +122,88 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Container(
-              padding: const EdgeInsets.all(22),
+              padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: Colors.grey.shade200),
+                color: theme.cardTheme.color ?? AVRColors.whiteSurface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.lock_reset_rounded, size: 48, color: AVRColors.forestGreen),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Account Recovery',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: AVRColors.enterpriseGreenSurface,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(Icons.lock_reset_rounded, size: 28, color: AVRColors.primaryGreen),
                   ),
+                  const SizedBox(height: 16),
+                  Text('Account Recovery', style: AVRTextStyles.titleLarge),
                   const SizedBox(height: 6),
                   Text(
-                    'Enter your registered email or mobile number to receive a password reset token.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
+                    'Enter your registered email or mobile number to request a password reset token.',
+                    style: AVRTextStyles.bodySmall.copyWith(color: AVRColors.enterpriseTextSecondary),
                   ),
                   const SizedBox(height: 20),
-                  TextField(
+                  CustomTextField(
                     controller: _identifierCtrl,
-                    decoration: InputDecoration(
-                      labelText: 'Email or Mobile Number',
-                      prefixIcon: const Icon(Icons.person_search_outlined),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
+                    label: 'Registered Email or Phone',
+                    hint: 'owner@avrnursery.com or 9900000005',
+                    prefixIcon: Icons.person_search_outlined,
+                    enabled: !_tokenRequested,
                   ),
                   const SizedBox(height: 14),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AVRColors.forestGreen,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    onPressed: _isLoading ? null : _requestToken,
-                    child: _isLoading && !_tokenRequested
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                        : const Text('Request Reset Token', style: TextStyle(fontWeight: FontWeight.bold)),
-                  ),
-                  if (_tokenRequested) ...[
-                    const Divider(height: 32),
+                  if (!_tokenRequested)
+                    PrimaryButton(
+                      label: 'Send Reset Token',
+                      icon: Icons.send_rounded,
+                      isLoading: _isLoading,
+                      fullWidth: true,
+                      onPressed: _requestToken,
+                    )
+                  else ...[
                     if (_devTokenHint != null)
                       Container(
-                        margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(10),
+                        margin: const EdgeInsets.only(bottom: 12),
                         decoration: BoxDecoration(
-                          color: AVRColors.forestGreenSurface,
+                          color: AVRColors.enterpriseGreenSurface,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Text(
-                          'Dev Reset Token: $_devTokenHint',
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AVRColors.forestGreenDark),
+                        child: SelectableText(
+                          'Development Reset Token: $_devTokenHint',
+                          style: AVRTextStyles.bodySmall.copyWith(
+                            color: AVRColors.deepEmerald,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    TextField(
+                    CustomTextField(
                       controller: _tokenCtrl,
-                      decoration: InputDecoration(
-                        labelText: 'Reset Token',
-                        prefixIcon: const Icon(Icons.key_outlined),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
+                      label: 'Reset Token',
+                      prefixIcon: Icons.key_rounded,
                     ),
                     const SizedBox(height: 12),
-                    TextField(
+                    CustomTextField(
                       controller: _newPassCtrl,
-                      obscureText: true,
-                      decoration: InputDecoration(
-                        labelText: 'New Password / 6-digit PIN',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      label: 'New Password / PIN (min 6 chars)',
+                      prefixIcon: Icons.lock_outline_rounded,
+                      obscureText: _obscurePass,
+                      suffixIcon: IconButton(
+                        icon: Icon(_obscurePass ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18),
+                        onPressed: () => setState(() => _obscurePass = !_obscurePass),
                       ),
                     ),
                     const SizedBox(height: 16),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AVRColors.terracotta,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: _isLoading ? null : _resetPassword,
-                      child: _isLoading
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                          : const Text('Update Password', style: TextStyle(fontWeight: FontWeight.bold)),
+                    PrimaryButton(
+                      label: 'Confirm Password Reset',
+                      icon: Icons.check_rounded,
+                      isLoading: _isLoading,
+                      fullWidth: true,
+                      onPressed: _resetPassword,
                     ),
                   ],
                 ],

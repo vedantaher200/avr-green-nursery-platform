@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/enterprise_components.dart';
 import '../../../../core/widgets/language_selector_dialog.dart';
 import '../../data/providers/auth_provider.dart';
 
@@ -35,7 +36,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
       if (mounted) {
         setState(() => _devOtp = data['otp']?.toString());
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('OTP sent successfully'), backgroundColor: AVRColors.forestGreen),
+          const SnackBar(content: Text('OTP sent successfully'), backgroundColor: AVRColors.primaryGreen),
         );
       }
     } catch (e) {
@@ -50,7 +51,12 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   }
 
   Future<void> _verifyOtp() async {
-    if (_otpCtrl.text.trim().length != 6) return;
+    if (_otpCtrl.text.trim().length != 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter 6-digit OTP'), backgroundColor: AVRColors.error),
+      );
+      return;
+    }
     setState(() => _verifying = true);
     try {
       final client = ref.read(apiClientProvider);
@@ -64,10 +70,10 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
         );
         context.go('/login');
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Invalid or expired OTP'), backgroundColor: AVRColors.error),
+          const SnackBar(content: Text('Invalid or expired OTP'), backgroundColor: AVRColors.error),
         );
       }
     } finally {
@@ -78,57 +84,84 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   @override
   Widget build(BuildContext context) {
     ref.watch(appLanguageProvider);
+    final theme = Theme.of(context);
+    final border = theme.dividerTheme.color ?? AVRColors.enterpriseBorder;
+
     return Scaffold(
-      backgroundColor: AVRColors.backgroundLight,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(ref.tr('verify_otp')),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => context.go('/login'),
+        ),
         actions: const [LanguageSelectorButton()],
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
+          constraints: const BoxConstraints(maxWidth: 440),
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: theme.cardTheme.color ?? AVRColors.whiteSurface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(color: border),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AVRColors.enterpriseGreenSurface,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.sms_outlined, color: AVRColors.primaryGreen),
+                  ),
+                  const SizedBox(height: 14),
                   Text(
-                    '${ref.tr('verify_otp')} for ${widget.phone.isEmpty ? 'Phone' : widget.phone}',
+                    '${ref.tr('verify_otp')} • ${widget.phone.isEmpty ? 'Phone' : widget.phone}',
                     style: AVRTextStyles.titleMedium,
-                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Enter the 6-digit verification code sent to your mobile.',
+                    style: AVRTextStyles.bodySmall.copyWith(color: AVRColors.enterpriseTextSecondary),
                   ),
                   const SizedBox(height: 16),
                   if (_devOtp != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: AVRColors.enterpriseGreenSurface,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                       child: Text(
                         'Dev OTP: $_devOtp',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: AVRColors.forestGreen),
+                        style: AVRTextStyles.labelLarge.copyWith(color: AVRColors.deepEmerald),
                       ),
                     ),
-                  TextField(
+                  CustomTextField(
                     controller: _otpCtrl,
+                    label: '6-digit OTP',
+                    hint: '000000',
+                    prefixIcon: Icons.password_rounded,
                     keyboardType: TextInputType.number,
                     maxLength: 6,
-                    decoration: const InputDecoration(
-                      labelText: '6-digit OTP',
-                      border: OutlineInputBorder(),
-                    ),
                   ),
-                  const SizedBox(height: 12),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(backgroundColor: AVRColors.forestGreen, foregroundColor: Colors.white),
-                    onPressed: _verifying ? null : _verifyOtp,
-                    child: _verifying ? const CircularProgressIndicator(color: Colors.white) : Text(ref.tr('verify_otp')),
+                  const SizedBox(height: 16),
+                  PrimaryButton(
+                    label: ref.tr('verify_otp'),
+                    icon: Icons.verified_outlined,
+                    isLoading: _verifying,
+                    fullWidth: true,
+                    onPressed: _verifyOtp,
                   ),
                   const SizedBox(height: 8),
                   TextButton(

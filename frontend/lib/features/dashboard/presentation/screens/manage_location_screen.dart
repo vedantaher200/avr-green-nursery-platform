@@ -157,20 +157,40 @@ class _ManageLocationScreenState extends ConsumerState<ManageLocationScreen> {
                   Text(ref.tr('marketplace_visibility'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
                     title: Text(ref.tr('marketplace_visibility')),
                     subtitle: Text(ref.tr('farming_location_purpose')),
                     value: _isPublished,
                     onChanged: (v) => setState(() => _isPublished = v),
-                    activeColor: AVRColors.forestGreen,
+                    activeThumbColor: AVRColors.primaryGreen,
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 28),
                   SizedBox(
                     width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: AVRColors.forestGreen, foregroundColor: Colors.white),
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AVRColors.primaryGreen,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
                       onPressed: _isLoading ? null : _saveLocation,
-                      child: _isLoading ? const CircularProgressIndicator(color: Colors.white) : Text(ref.tr('save_changes'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      icon: _isLoading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Icon(Icons.save_outlined),
+                      label: Text(
+                        ref.tr('save_changes'),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
                 ],

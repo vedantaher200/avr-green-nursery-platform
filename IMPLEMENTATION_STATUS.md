@@ -1,25 +1,35 @@
 # AVR GREEN Implementation Status
 
-**Last Updated:** 2026-12-04
+**Last Updated:** 2026-12-15
 
-**Current Phase:** Enterprise Transformation Complete — Verified on Real PostgreSQL & Flutter
+**Current Phase:** Enterprise Flutter UI/UX Redesign Complete & Live Runtime Verified (Chrome + Express + PostgreSQL)
 
 ---
 
 ## Completed Tasks
-- [x] **Phase 1 Audit:** Full codebase inspection documented in `PROJECT_AUDIT.md`.
-- [x] **Phase 4 Database & Migrations:** Created and executed `backend/src/db/migrate_enterprise_core.ts`, updated `backend/src/db/schema.sql` and `backend/src/db/seeds.sql` (`employee_attendance`, `expenses`, `password_resets`, RLS policies, full 7-role `role_permissions` matrix, valid bcrypt demo hashes, refreshed marketplace offers).
-- [x] **Phase 3 & 5 Backend Hardening & APIs:** Removed login backdoor; fixed transactional RLS `withTenantClient`; implemented password reset/change, profile update, real `/auth/me`, category & plant CRUD, multi-nursery checkout & GST settings calculation, order cancellation/lifecycle, low-stock notifications (`lowStockAlert.ts`), customer CRM, employee/roles/attendance APIs, payment initiation & verification, suppliers/POs/stock transfers, profit/expense + CSV reports, settings, audit logs (`audit.service.ts`), `/ready` DB probe, and Swagger UI at `/api-docs`.
-- [x] **Phase 2 & 6 Frontend Removal of Mocks & Enterprise Screens:**
-  - Replaced hardcoded/mock data across `OrderProvider`, `OwnerInventoryProvider`, `OffersProvider`, `DashboardScreen`, `ReportsScreen`, `SuperAdminScreen`, `DeliveryDashboardScreen`, `LiveTrackingScreen`, `OrderDetailScreen`, `OrdersScreen`, `OwnerBusinessProfileScreen`, `ProfileScreen`, `FarmerPreBookingModal`, and `LoginScreen`.
-  - Built missing screens: `ForgotPasswordScreen`, `OtpVerificationScreen`, `PlantManagementScreen`, `CustomersScreen`, `EmployeesScreen`, `SuppliersScreen`, `BillingScreen`, `NotificationsScreen`, and `SettingsScreen`.
-  - Wired all role guards and routes in `app_router.dart` and responsive desktop/mobile navigation in `main_shell.dart`.
-- [x] **Phase 8 Verification:** Backend TypeScript build + multi-suite tests + Flutter `analyze`, `test`, and `build web`.
-- [x] **Phase 9 & 10 Documentation & Repo Hygiene:** Removed stray dev scripts containing hardcoded test values, hardened `.gitignore`, added `API_DOCUMENTATION.md`, `DATABASE_SETUP.md`, `RUN_PROJECT.md`, and updated `README.md`.
+- [x] **Phase 1 Audit & Prior Backend Hardening:** Full repository inspection (`PROJECT_AUDIT.md`), PostgreSQL schema/RLS/seed setup (`36` tables, `17` users, `49` products), RBAC role matrix, Express + TypeScript endpoints, Swagger (`/api-docs`), and `/health` + `/ready` probes.
+- [x] **Enterprise Design System & Component Library:**
+  - Upgraded `frontend/lib/core/theme/app_theme.dart` (`AVRColors`, `AVRTextStyles`, `AVRTheme.lightTheme`, `AVRTheme.darkTheme`, persistent `themeModeProvider`).
+  - Created `frontend/lib/core/widgets/enterprise_components.dart` (`AppSidebar`, `AppTopBar`, `DashboardStatCard`, `SectionHeader`, `SearchField`, `FilterBar`, `DataTableWidget`, `EmptyStateWidget`, `LoadingStateWidget`, `ErrorStateWidget`, `StatusBadge`, `PrimaryButton`, `CustomTextField`, `ConfirmationDialog`, `EnterprisePageContainer`).
+- [x] **App Shell & Router Redesign:**
+  - Updated `frontend/lib/core/shell/main_shell.dart` (collapsible desktop sidebar, top navigation bar with breadcrumbs/global search/notifications/theme/language/account menu, responsive mobile drawer & bottom bar, preserved `_CustomerMobileShell`).
+  - Updated `frontend/lib/core/router/app_router.dart` role-based guards and enterprise routes.
+- [x] **Complete Frontend Module Redesign:**
+  - Authentication: `LoginScreen`, `RegisterScreen`, `ForgotPasswordScreen`, `OtpVerificationScreen`
+  - Dashboard & Owner: `DashboardScreen`, `OwnerBusinessProfileScreen`, `ManageLocationScreen`, `OwnerOffersScreen`
+  - Catalog & Inventory: `PlantManagementScreen`, `InventoryScreen`, `CompactProductCard` (responsive `LayoutBuilder` height-constraint fix)
+  - Orders & Delivery: `OrdersScreen`, `OrderDetailScreen`, `DeliveryDashboardScreen`, `LiveTrackingScreen`
+  - CRM, Operations & Admin: `CustomersScreen`, `SuppliersScreen`, `EmployeesScreen`, `BillingScreen`, `ReportsScreen`, `NotificationsScreen`, `SettingsScreen`, `SuperAdminScreen`
+  - Customer Storefront Theme Alignment: `CartScreen`, `CheckoutScreen`, `FarmerOffersScreen`, `PublicNurseryStorefrontScreen`
+- [x] **Automated Verification:**
+  - `frontend`: `flutter.bat analyze` (`No issues found!`), `flutter.bat test` (`+45` passing, including `enterprise_redesign_test.dart` covering 1440px, 1280px, 768px, and 390px viewports), `flutter.bat build web` (`Built build\web`).
+  - `backend`: `npm.cmd run build` (`tsc`), live `npm.cmd run dev` on `http://localhost:5000` with PostgreSQL `avrgreen_db` connected (`localhost:5432`) and Redis in-memory development fallback active.
+- [x] **Live Chrome + Backend Runtime Connectivity:**
+  - Running `flutter.bat run -d chrome --web-port=8080` against live Express API `http://localhost:5000/api/v1` with authenticated storefront/catalog/order traffic verified in backend logs.
 
-## Environment / Infrastructure Notes
-- PostgreSQL 18 is running natively on `localhost:5432` (`avrgreen_db`).
-- Docker and Redis are not installed on this Windows host; the backend uses its built-in in-memory fallback for OTP/rate-limit stores and `LocalStorageProvider` for PDF invoices.
+## Files Created / Modified Since Last Push (`256e8aa`)
+- Created: `frontend/lib/core/widgets/enterprise_components.dart`, `frontend/test/enterprise_redesign_test.dart`
+- Modified: `frontend/lib/main.dart`, `frontend/lib/core/theme/app_theme.dart`, `frontend/lib/core/router/app_router.dart`, `frontend/lib/core/shell/main_shell.dart`, `frontend/lib/features/catalog/presentation/widgets/compact_product_card.dart`, and 26 feature screens across `auth`, `catalog`, `customer`, `dashboard`, `delivery`, `inventory`, `management`, `order`, `report`, and `superadmin`.
 
 ## Pending Manual Approval
-- **GitHub Commit & Push:** Awaiting explicit user confirmation of the target GitHub remote URL and commit author email (`Vedant Dayal <...>`) before running `git commit` / `git push`.
+- **GitHub Commit & Push:** `31` modified files and `2` new files (plus this status file) are staged/ready locally; awaiting explicit user approval before running `git add -A`, `git commit`, and `git push origin main` (`https://github.com/vedantaher200/avr-green-nursery-platform.git`).

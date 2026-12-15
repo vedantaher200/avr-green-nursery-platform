@@ -14,11 +14,16 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   AppLanguage initialLanguage = AppLanguage.en;
+  ThemeMode initialTheme = ThemeMode.light;
   try {
     final prefs = await SharedPreferences.getInstance();
     final savedCode = prefs.getString('selected_app_language');
     if (savedCode != null) {
       initialLanguage = AppLanguageX.fromCode(savedCode);
+    }
+    final savedTheme = prefs.getString('avrgreen_theme_mode');
+    if (savedTheme == ThemeMode.dark.name) {
+      initialTheme = ThemeMode.dark;
     }
   } catch (_) {}
 
@@ -26,6 +31,7 @@ void main() async {
     ProviderScope(
       overrides: [
         appLanguageProvider.overrideWith((ref) => AppLanguageNotifier(initialLanguage)),
+        themeModeProvider.overrideWith((ref) => ThemeModeNotifier(initialTheme)),
       ],
       child: const AVRGREENApp(),
     ),
@@ -39,6 +45,7 @@ class AVRGREENApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     final language = ref.watch(appLanguageProvider);
+    final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
       title: AppStrings.get('app_name', language),
@@ -56,7 +63,7 @@ class AVRGREENApp extends ConsumerWidget {
       ],
       theme: AVRTheme.lightTheme,
       darkTheme: AVRTheme.darkTheme,
-      themeMode: ThemeMode.light,
+      themeMode: themeMode,
       routerConfig: router,
     );
   }
