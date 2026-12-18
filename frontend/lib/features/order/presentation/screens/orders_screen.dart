@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/product_image_resolver.dart';
+import '../../../../core/widgets/app_product_image.dart';
 import '../../../../core/widgets/enterprise_components.dart';
 import '../../../../core/widgets/invoice_download_helper.dart';
 import '../../../auth/data/providers/auth_provider.dart';
@@ -222,23 +224,38 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             ),
             const Divider(height: 18),
             ...order.items.take(3).map(
-                  (item) => Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.eco_outlined, size: 14, color: AVRColors.primaryGreen),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            '${item['quantity']}x ${item['common_name'] ?? 'Plant'}',
-                            style: AVRTextStyles.bodySmall,
-                            overflow: TextOverflow.ellipsis,
+                  (item) {
+                    final name = (item['common_name'] ?? 'Plant').toString();
+                    final resolved = ProductImageResolver.resolve(
+                      images: item['images'] is List ? List<String>.from(item['images']) : const [],
+                      sku: (item['sku'] ?? '').toString(),
+                      commonName: name,
+                      crop: (item['crop'] ?? name).toString(),
+                      variety: (item['variety'] ?? '').toString(),
+                    );
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(
+                        children: [
+                          AppProductImage.thumbnail(
+                            imagePath: resolved.imagePath,
+                            cropName: name,
+                            size: 28,
+                            borderRadius: BorderRadius.circular(6),
                           ),
-                        ),
-                        Text('₹${item['unit_price'] ?? ''}', style: AVRTextStyles.bodySmall),
-                      ],
-                    ),
-                  ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${item['quantity']}x $name',
+                              style: AVRTextStyles.bodySmall,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Text('₹${item['unit_price'] ?? ''}', style: AVRTextStyles.bodySmall),
+                        ],
+                      ),
+                    );
+                  },
                 ),
             const Divider(height: 18),
             Row(

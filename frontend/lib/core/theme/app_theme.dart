@@ -10,22 +10,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AVRColors {
   AVRColors._();
 
-  // Enterprise Brand Identity Tokens
-  static const Color deepEmerald = Color(0xFF123D32);
-  static const Color primaryGreen = Color(0xFF176B52);
+  // Final Premium Modern Glass Brand Identity (Emerald + Soft Cream)
+  static const Color primaryEmerald = Color(0xFF087F5B);
+  static const Color deepForest = Color(0xFF183C30);
+  static const Color softCream = Color(0xFFF8F5EA);
+  static const Color mintGlass = Color(0xFFDDF3E8);
+  static const Color glassBorder = Color(0x2E087F5B);
+
+  // Semantic Enterprise Aliases
+  static const Color deepEmerald = deepForest;
+  static const Color primaryGreen = primaryEmerald;
   static const Color accentSage = Color(0xFFA5BFA8);
-  static const Color warmIvory = Color(0xFFF7F8F3);
+  static const Color warmIvory = softCream;
   static const Color whiteSurface = Color(0xFFFFFFFF);
-  static const Color enterpriseTextPrimary = Color(0xFF172B24);
-  static const Color enterpriseTextSecondary = Color(0xFF738078);
-  static const Color enterpriseBorder = Color(0xFFE5EBE5);
-  static const Color enterpriseGreenSurface = Color(0xFFEBF3EF);
+  static const Color primaryText = Color(0xFF20382E);
+  static const Color secondaryText = Color(0xFF718078);
+  static const Color enterpriseTextPrimary = primaryText;
+  static const Color enterpriseTextSecondary = secondaryText;
+  static const Color enterpriseBorder = Color(0xFFDCEBE3);
+  static const Color enterpriseGreenSurface = mintGlass;
 
   // Preserved Legacy Brand Tokens (backwards compatibility with existing modules & tests)
   static const Color forestGreen = Color(0xFF1F5D3A);
-  static const Color forestGreenLight = Color(0xFF176B52);
-  static const Color forestGreenDark = Color(0xFF123D32);
-  static const Color forestGreenSurface = Color(0xFFEBF3EF);
+  static const Color forestGreenLight = primaryEmerald;
+  static const Color forestGreenDark = deepForest;
+  static const Color forestGreenSurface = mintGlass;
 
   static const Color terracotta = Color(0xFFC9713D);
   static const Color terracottaLight = Color(0xFFDC8654);
@@ -34,15 +43,15 @@ class AVRColors {
 
   static const Color sage = Color(0xFFA8C5A0);
   static const Color sageLight = Color(0xFFC0D7BA);
-  static const Color sageSurface = Color(0xFFF1F4EE);
+  static const Color sageSurface = Color(0xFFF1F5EF);
 
   // Neutral Surfaces & Text
-  static const Color backgroundLight = Color(0xFFF7F8F3);
-  static const Color backgroundDark = Color(0xFF0E1A16);
+  static const Color backgroundLight = softCream;
+  static const Color backgroundDark = Color(0xFF0E1B16);
   static const Color surfaceLight = Color(0xFFFFFFFF);
-  static const Color surfaceDark = Color(0xFF15251F);
+  static const Color surfaceDark = Color(0xFF152620);
   static const Color cardLight = Color(0xFFFFFFFF);
-  static const Color cardDark = Color(0xFF1A2D26);
+  static const Color cardDark = Color(0xFF1A2F27);
 
   // Accessible Status Colors
   static const Color success = Color(0xFF3C9A5F);
@@ -57,13 +66,13 @@ class AVRColors {
   static const Color goldSurface = Color(0xFFFDF8EB);
 
   // Borders & Dividers
-  static const Color borderSubtle = Color(0xFFE5EBE5);
-  static const Color borderDark = Color(0xFF294037);
+  static const Color borderSubtle = Color(0xFFDCEBE3);
+  static const Color borderDark = Color(0xFF294339);
   static const Color borderPromotional = Color(0xFFF2CA68);
 
   // Typography Colors
-  static const Color textPrimary = Color(0xFF172B24);
-  static const Color textSecondary = Color(0xFF738078);
+  static const Color textPrimary = primaryText;
+  static const Color textSecondary = secondaryText;
   static const Color textDisabled = Color(0xFFA0ACA4);
   static const Color textOnDark = Color(0xFFF0F5F2);
 
@@ -228,12 +237,12 @@ class AVRTheme {
         titleTextStyle: AVRTextStyles.titleLarge.copyWith(color: AVRColors.enterpriseTextPrimary),
       ),
       cardTheme: CardThemeData(
-        color: AVRColors.whiteSurface,
+        color: AVRColors.whiteSurface.withValues(alpha: 0.90),
         elevation: 0,
-        shadowColor: Colors.black.withValues(alpha: 0.04),
+        shadowColor: AVRColors.deepForest.withValues(alpha: 0.05),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: AVRColors.enterpriseBorder, width: 1),
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: AVRColors.glassBorder, width: 1.1),
         ),
         surfaceTintColor: Colors.transparent,
       ),

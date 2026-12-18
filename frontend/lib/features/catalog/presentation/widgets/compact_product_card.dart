@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +7,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/widgets/app_product_image.dart';
 import '../../../../core/widgets/app_feedback.dart';
 import '../../../customer/data/providers/cart_provider.dart';
+import '../../../customer/data/providers/wishlist_provider.dart';
 import '../../../customer/presentation/widgets/farmer_prebooking_modal.dart';
 import '../../../customer/presentation/widgets/notify_me_modal.dart';
 import '../../data/models/product_model.dart';
@@ -60,22 +62,23 @@ class CompactProductCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final language = ref.watch(appLanguageProvider);
+    final isSaved = ref.watch(wishlistProvider).contains(product.id);
     final isPrebookMode = product.isPrebookAvailable || product.isComingSoon || (product.readyStock == 0 && product.isPrebookable);
     final isSoldOut = product.isSoldOut || (product.readyStock == 0 && !product.isPrebookable);
 
     return InkWell(
       onTap: () => context.push('/catalog/${product.id}'),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AVRColors.borderSubtle),
+          color: AVRColors.whiteSurface.withValues(alpha: 0.90),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AVRColors.glassBorder, width: 1.1),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.035),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
+              color: AVRColors.deepForest.withValues(alpha: 0.05),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -88,134 +91,19 @@ class CompactProductCard extends ConsumerWidget {
                 mainAxisSize: hasBoundedH ? MainAxisSize.max : MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                    // Variety Name
-                    Text(
-                      product.variety,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 11.5,
-                        color: AVRColors.textPrimary,
-                        height: 1.15,
+                  if (hasBoundedH)
+                    Expanded(
+                      child: ClipRect(
+                        child: SingleChildScrollView(
+                          physics: const NeverScrollableScrollPhysics(),
+                          child: _buildMetaContent(product),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 3),
-
-                    // Nursery Name & Verified Badge
-                    Row(
-                      children: [
-                        const Icon(Icons.storefront_rounded, size: 10.5, color: AVRColors.forestGreen),
-                        const SizedBox(width: 3),
-                        Expanded(
-                          child: Text(
-                            product.nurseryName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 9.5,
-                              color: AVRColors.forestGreenDark,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        if (product.nurseryVerified)
-                          const Padding(
-                            padding: EdgeInsets.only(left: 2),
-                            child: Icon(Icons.verified, size: 10, color: AVRColors.forestGreen),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-
-                    // Rating & Stock Row
-                    Row(
-                      children: [
-                        Text(
-                          '⭐ ${product.nurseryRating.toStringAsFixed(1)}',
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.amber.shade900,
-                          ),
-                        ),
-                        const SizedBox(width: 2),
-                        Flexible(
-                          child: Text(
-                            '(${product.reviewCount})',
-                            style: TextStyle(fontSize: 8.5, color: Colors.grey.shade600),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            product.isReadyStock ? '• ${product.readyStock} ready' : '• Batch: ${product.futureStock}',
-                            style: TextStyle(
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.w700,
-                              color: product.isReadyStock ? AVRColors.forestGreen : const Color(0xFFEA580C),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-
-                    // Pricing Information (Per Plant & Per Tray)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          product.perPlantPriceText,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w900,
-                            color: AVRColors.forestGreenDark,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (product.effectiveTrayPrice != null)
-                          Text(
-                            '₹${product.effectiveTrayPrice!.toStringAsFixed(0)} / tray (${product.trayCapacity} plants)',
-                            style: TextStyle(
-                              fontSize: 8.5,
-                              color: Colors.grey.shade700,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                      ],
-                    ),
-
-                    // Stock Freshness
-                    if (product.stockFreshnessText != null) ...[
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Icon(Icons.update, size: 8.5, color: Colors.grey.shade500),
-                          const SizedBox(width: 3),
-                          Expanded(
-                            child: Text(
-                              product.stockFreshnessText!,
-                              style: TextStyle(fontSize: 8, color: Colors.grey.shade500),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-
-                    if (hasBoundedH)
-                      const Spacer()
-                    else
-                      const SizedBox(height: 8),
+                    )
+                  else ...[
+                    _buildMetaContent(product),
+                    const SizedBox(height: 8),
+                  ],
 
                     // ── Dynamic Action Button ─────────────────────────────────
                     SizedBox(
@@ -297,16 +185,48 @@ class CompactProductCard extends ConsumerWidget {
               mainAxisSize: hasBoundedH ? MainAxisSize.max : MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // ── 1. Controlled Image Thumbnail (Aspect Ratio: 1.45) ───────────
-                AspectRatio(
-                  aspectRatio: 1.45,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
+                // ── 1. Controlled Image Thumbnail (Bounded so card never overflows) ──
+                SizedBox(
+                  width: double.infinity,
+                  height: hasBoundedH
+                      ? math.max(
+                          64.0,
+                          math.min(
+                            (constraints.hasBoundedWidth ? constraints.maxWidth : 200.0) / 1.45,
+                            constraints.maxHeight * 0.48,
+                          ),
+                        )
+                      : null,
+                  child: AspectRatio(
+                    aspectRatio: 1.45,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
                       AppProductImage.card(
-                        imagePath: product.primaryImageAsset,
+                        imagePath: product.resolvedImagePath,
                         crop: product.crop,
-                        borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+                      ),
+                      // Wishlist Heart Pill
+                      Positioned(
+                        bottom: 5,
+                        right: 5,
+                        child: Material(
+                          color: Colors.white.withValues(alpha: 0.88),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => ref.read(wishlistProvider.notifier).toggle(product.id),
+                            child: Padding(
+                              padding: const EdgeInsets.all(4.5),
+                              child: Icon(
+                                isSaved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                size: 14,
+                                color: isSaved ? AVRColors.error : AVRColors.deepForest,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                       // Crop badge overlay
                       Positioned(
@@ -352,6 +272,7 @@ class CompactProductCard extends ConsumerWidget {
                     ],
                   ),
                 ),
+                ),
                 // ── 2. Compact Card Content ───────────────────────────────────
                 if (hasBoundedH) Expanded(child: detailsSection) else detailsSection,
               ],
@@ -359,6 +280,129 @@ class CompactProductCard extends ConsumerWidget {
           },
         ),
       ),
+    );
+  }
+
+  Widget _buildMetaContent(Product product) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          product.variety,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 11.5,
+            color: AVRColors.textPrimary,
+            height: 1.15,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Row(
+          children: [
+            const Icon(Icons.storefront_rounded, size: 10.5, color: AVRColors.forestGreen),
+            const SizedBox(width: 3),
+            Expanded(
+              child: Text(
+                product.nurseryName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 9.5,
+                  color: AVRColors.forestGreenDark,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (product.nurseryVerified)
+              const Padding(
+                padding: EdgeInsets.only(left: 2),
+                child: Icon(Icons.verified, size: 10, color: AVRColors.forestGreen),
+              ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        Row(
+          children: [
+            Text(
+              '⭐ ${product.nurseryRating.toStringAsFixed(1)}',
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.bold,
+                color: Colors.amber.shade900,
+              ),
+            ),
+            const SizedBox(width: 2),
+            Flexible(
+              child: Text(
+                '(${product.reviewCount})',
+                style: TextStyle(fontSize: 8.5, color: Colors.grey.shade600),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                product.isReadyStock ? '• ${product.readyStock} ready' : '• Batch: ${product.futureStock}',
+                style: TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w700,
+                  color: product.isReadyStock ? AVRColors.forestGreen : const Color(0xFFEA580C),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              product.perPlantPriceText,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w900,
+                color: AVRColors.forestGreenDark,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (product.effectiveTrayPrice != null)
+              Text(
+                '₹${product.effectiveTrayPrice!.toStringAsFixed(0)} / tray (${product.trayCapacity} plants)',
+                style: TextStyle(
+                  fontSize: 8.5,
+                  color: Colors.grey.shade700,
+                  fontWeight: FontWeight.w500,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
+        ),
+        if (product.stockFreshnessText != null) ...[
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Icon(Icons.update, size: 8.5, color: Colors.grey.shade500),
+              const SizedBox(width: 3),
+              Expanded(
+                child: Text(
+                  product.stockFreshnessText!,
+                  style: TextStyle(fontSize: 8, color: Colors.grey.shade500),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 

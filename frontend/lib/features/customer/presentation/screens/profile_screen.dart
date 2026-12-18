@@ -8,6 +8,7 @@ import '../../../../core/widgets/language_selector_dialog.dart';
 import '../../../auth/data/providers/auth_provider.dart';
 import '../../../inventory/data/providers/owner_inventory_provider.dart';
 import '../../data/providers/marketplace_provider.dart';
+import '../../data/providers/wishlist_provider.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Farmer / Customer Profile Screen
@@ -128,15 +129,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final language = ref.watch(appLanguageProvider);
     final selectedLocation = ref.watch(selectedLocationProvider);
+    final wishlistIds = ref.watch(wishlistProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9F6),
+      backgroundColor: AVRColors.softCream,
       appBar: AppBar(
         title: const Text(
           'Farmer Account & Profile',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: AVRColors.forestGreenDark),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: AVRColors.deepForest),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.white.withValues(alpha: 0.94),
         elevation: 0,
         actions: [
           IconButton(
@@ -283,6 +285,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               child: Column(
                 children: [
+                  ListTile(
+                    leading: const Icon(Icons.favorite_outline_rounded, color: AVRColors.primaryEmerald),
+                    title: const Text('Saved Plants & Wishlist', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                    subtitle: Text(
+                      '${wishlistIds.length} varieties saved for later',
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
+                    trailing: const Icon(Icons.chevron_right, size: 20),
+                    onTap: () => context.go('/catalog'),
+                  ),
+                  const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.receipt_long_rounded, color: AVRColors.forestGreen),
                     title: Text(AppStrings.get('my_plant_orders', language), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),

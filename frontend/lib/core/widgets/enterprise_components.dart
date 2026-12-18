@@ -558,17 +558,31 @@ class DashboardStatCard extends StatelessWidget {
     final accent = accentColor ?? AVRColors.primaryGreen;
     final border = theme.dividerTheme.color ?? AVRColors.enterpriseBorder;
 
+    final isDark = theme.brightness == Brightness.dark;
+    final glassFill = isDark
+        ? theme.cardTheme.color ?? AVRColors.deepForest
+        : Colors.white.withValues(alpha: 0.88);
+    final glassBorder = isDark ? border : AVRColors.glassBorder;
+
     return Material(
-      color: theme.cardTheme.color ?? AVRColors.whiteSurface,
-      borderRadius: BorderRadius.circular(14),
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: border),
+            color: glassFill,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: glassBorder),
+            boxShadow: [
+              BoxShadow(
+                color: AVRColors.deepForest.withValues(alpha: 0.04),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -583,18 +597,20 @@ class DashboardStatCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AVRTextStyles.bodySmall.copyWith(
-                        color: AVRColors.enterpriseTextSecondary,
+                        color: AVRColors.secondaryText,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    width: 34,
-                    height: 34,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
+                      color: accent == AVRColors.primaryEmerald
+                          ? AVRColors.mintGlass
+                          : accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(11),
                     ),
                     child: Icon(icon, color: accent, size: 18),
                   ),

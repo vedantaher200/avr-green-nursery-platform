@@ -8,10 +8,11 @@ import '../../data/providers/catalog_provider.dart';
 import '../widgets/compact_product_card.dart';
 import '../widgets/category_card.dart';
 import '../../../customer/data/providers/cart_provider.dart';
+import '../../../customer/data/providers/wishlist_provider.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Amazon-Style Compact Farmer Product Marketplace Screen
-// Category → Crop → Variety → Product with High Density Grid Scrolling
+// Modern Glass Mobile-First Farmer Product Marketplace Screen
+// Category → Crop → Variety → Availability/Sort/Wishlist Grid
 // ─────────────────────────────────────────────────────────────────────────────
 
 class CatalogScreen extends ConsumerStatefulWidget {
@@ -23,6 +24,8 @@ class CatalogScreen extends ConsumerStatefulWidget {
 
 class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   final _searchCtrl = TextEditingController();
+  String _availabilityFilter = 'all'; // 'all' | 'ready' | 'prebook' | 'saved'
+  String _sortBy = 'featured'; // 'featured' | 'price_asc' | 'price_desc' | 'rating'
 
   @override
   void dispose() {
@@ -33,21 +36,43 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final language = ref.watch(appLanguageProvider);
-    final products = ref.watch(filteredCatalogProvider);
+    final baseProducts = ref.watch(filteredCatalogProvider);
+    final wishlistIds = ref.watch(wishlistProvider);
     final catalogState = ref.watch(catalogListProvider);
     final selectedCategory = ref.watch(selectedCategoryProvider);
     final selectedCrop = ref.watch(selectedCropProvider);
     final cropOptions = ref.watch(categoryCropsProvider);
     final cart = ref.watch(cartProvider);
 
+    var products = baseProducts.where((p) {
+      switch (_availabilityFilter) {
+        case 'ready':
+          return p.isReadyStock;
+        case 'prebook':
+          return p.isPrebooking;
+        case 'saved':
+          return wishlistIds.contains(p.id);
+        default:
+          return true;
+      }
+    }).toList();
+
+    if (_sortBy == 'price_asc') {
+      products.sort((a, b) => a.effectivePlantPrice.compareTo(b.effectivePlantPrice));
+    } else if (_sortBy == 'price_desc') {
+      products.sort((a, b) => b.effectivePlantPrice.compareTo(a.effectivePlantPrice));
+    } else if (_sortBy == 'rating') {
+      products.sort((a, b) => b.nurseryRating.compareTo(a.nurseryRating));
+    }
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8F5),
+      backgroundColor: AVRColors.softCream,
       appBar: AppBar(
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.storefront_rounded,
-                color: AVRColors.forestGreen, size: 20),
+                color: AVRColors.primaryEmerald, size: 20),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -55,13 +80,13 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 style: const TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 16.5,
-                    color: AVRColors.forestGreenDark),
+                    color: AVRColors.deepForest),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: AVRColors.whiteSurface.withValues(alpha: 0.94),
         elevation: 0,
         actions: [
           const LanguageSelectorButton(),
@@ -201,9 +226,55 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               ),
             ),
 
-          // ── 4. Compact Results Header ─────────────────────────────────────
+          // ── 4. Availability Filter + Sort + Results Header ────────────────
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final opt in [
+                    ('all', 'All Stock'),
+                    ('ready', 'Ready Now'),
+                    ('prebook', 'Pre-Book'),
+                    ('saved', 'Saved (${wishlistIds.length})'),
+                  ]) ...[
+                    ChoiceChip(
+                      label: Text(opt.$2, style: const TextStyle(fontSize: 11)),
+                      selected: _availabilityFilter == opt.$1,
+                      selectedColor: AVRColors.mintGlass,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) =>
+                          setState(() => _availabilityFilter = opt.$1),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _sortBy,
+                      isDense: true,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AVRColors.deepForest,
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'featured', child: Text('Sort: Featured')),
+                        DropdownMenuItem(value: 'price_asc', child: Text('Price: Low → High')),
+                        DropdownMenuItem(value: 'price_desc', child: Text('Price: High → Low')),
+                        DropdownMenuItem(value: 'rating', child: Text('Top Rated')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => _sortBy = v);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -311,9 +382,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                               } else if (width >= 600) {
                                 crossAxisCount = 3;
                                 childAspectRatio = 0.71;
+                              } else if (width >= 400) {
+                                crossAxisCount = 2;
+                                childAspectRatio = 0.63;
                               } else {
                                 crossAxisCount = 2;
-                                childAspectRatio = 0.67;
+                                childAspectRatio = 0.55;
                               }
 
                               return GridView.builder(

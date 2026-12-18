@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/enterprise_components.dart';
 import '../widgets/language_selector_dialog.dart';
 import '../../features/auth/data/providers/auth_provider.dart';
+import '../../features/customer/data/providers/cart_provider.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Main App Shell — Responsive Enterprise Desktop Sidebar + TopBar / Mobile Nav
@@ -429,8 +430,8 @@ class _GlobalSearchDialogState extends ConsumerState<_GlobalSearchDialog> {
   }
 }
 
-// ── Customer Mobile Shell (Preserves Customer Storefront UX) ──────────────────
-class _CustomerMobileShell extends StatelessWidget {
+// ── Customer Shell (Mobile-First Bottom Bar + Desktop Expanded Navigation) ─────
+class _CustomerMobileShell extends ConsumerWidget {
   final Widget child;
   final AppLanguage lang;
   final String location;
@@ -442,8 +443,13 @@ class _CustomerMobileShell extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final items = [
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cartCount = ref.watch(cartProvider.select((c) => c.totalItemCount));
+    final auth = ref.watch(authStateProvider);
+    final width = MediaQuery.of(context).size.width;
+    final isDesktop = width >= 900;
+
+    final mobileItems = [
       AppNavDestination(
         label: AppStrings.get('nav_home', lang),
         icon: Icons.home_outlined,
@@ -456,11 +462,11 @@ class _CustomerMobileShell extends StatelessWidget {
         activeIcon: Icons.grid_view_rounded,
         route: '/catalog',
       ),
-      AppNavDestination(
-        label: AppStrings.get('nav_offers', lang),
-        icon: Icons.local_offer_outlined,
-        activeIcon: Icons.local_offer_rounded,
-        route: '/offers',
+      const AppNavDestination(
+        label: 'Cart',
+        icon: Icons.shopping_bag_outlined,
+        activeIcon: Icons.shopping_bag_rounded,
+        route: '/cart',
       ),
       AppNavDestination(
         label: AppStrings.get('nav_orders', lang),
@@ -476,48 +482,202 @@ class _CustomerMobileShell extends StatelessWidget {
       ),
     ];
 
+    final desktopItems = [
+      ...mobileItems.sublist(0, 2),
+      AppNavDestination(
+        label: AppStrings.get('nav_offers', lang),
+        icon: Icons.local_offer_outlined,
+        activeIcon: Icons.local_offer_rounded,
+        route: '/offers',
+      ),
+      ...mobileItems.sublist(2),
+    ];
+
+    final navList = isDesktop ? desktopItems : mobileItems;
     int currentIndex = 0;
-    for (int i = 0; i < items.length; i++) {
-      if (location.startsWith(items[i].route)) {
+    for (int i = 0; i < navList.length; i++) {
+      if (location.startsWith(navList[i].route)) {
         currentIndex = i;
         break;
       }
     }
 
+    if (isDesktop) {
+      return Scaffold(
+        backgroundColor: AVRColors.softCream,
+        body: Row(
+          children: [
+            Container(
+              width: 248,
+              decoration: const BoxDecoration(
+                color: AVRColors.deepForest,
+              ),
+              child: SafeArea(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: AVRColors.primaryEmerald,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: AVRColors.mintGlass.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: const Icon(Icons.eco_rounded, color: Colors.white, size: 22),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'AVR GREEN',
+                                  style: AVRTextStyles.titleSmall.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  auth.fullName.isNotEmpty ? auth.fullName : 'Farmer Storefront',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AVRTextStyles.labelSmall.copyWith(
+                                    color: AVRColors.accentSage,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Divider(color: Colors.white.withValues(alpha: 0.12), height: 1),
+                    Expanded(
+                      child: ListView.builder(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: desktopItems.length,
+                        itemBuilder: (ctx, i) {
+                          final item = desktopItems[i];
+                          final selected = i == currentIndex;
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: ListTile(
+                              dense: true,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              tileColor: selected
+                                  ? AVRColors.primaryEmerald
+                                  : Colors.transparent,
+                              leading: Icon(
+                                selected ? item.activeIcon : item.icon,
+                                color: selected ? Colors.white : Colors.white70,
+                                size: 20,
+                              ),
+                              title: Text(
+                                item.label,
+                                style: AVRTextStyles.bodyMedium.copyWith(
+                                  color: selected ? Colors.white : Colors.white.withValues(alpha: 0.85),
+                                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                                ),
+                              ),
+                              trailing: item.route == '/cart' && cartCount > 0
+                                  ? Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: AVRColors.terracotta,
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      child: Text(
+                                        '$cartCount',
+                                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                                      ),
+                                    )
+                                  : null,
+                              onTap: () => context.go(item.route),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(child: child),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: child,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.94),
           border: Border(
-            top: BorderSide(color: Theme.of(context).dividerTheme.color ?? AVRColors.enterpriseBorder),
+            top: BorderSide(color: Theme.of(context).dividerTheme.color ?? AVRColors.glassBorder),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: AVRColors.deepForest.withValues(alpha: 0.06),
+              blurRadius: 14,
+              offset: const Offset(0, -3),
+            ),
+          ],
         ),
         child: SafeArea(
           child: SizedBox(
-            height: 62,
+            height: 64,
             child: Row(
-              children: items.asMap().entries.map((entry) {
+              children: mobileItems.asMap().entries.map((entry) {
                 final i = entry.key;
                 final item = entry.value;
                 final selected = i == currentIndex;
+                final showCartBadge = item.route == '/cart' && cartCount > 0;
                 return Expanded(
                   child: InkWell(
                     onTap: () => context.go(item.route),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: selected ? AVRColors.enterpriseGreenSurface : Colors.transparent,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Icon(
-                            selected ? item.activeIcon : item.icon,
-                            size: 20,
-                            color: selected ? AVRColors.primaryGreen : AVRColors.enterpriseTextSecondary,
-                          ),
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: selected ? AVRColors.mintGlass : Colors.transparent,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Icon(
+                                selected ? item.activeIcon : item.icon,
+                                size: 21,
+                                color: selected ? AVRColors.primaryEmerald : AVRColors.secondaryText,
+                              ),
+                            ),
+                            if (showCartBadge)
+                              Positioned(
+                                top: -2,
+                                right: 2,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                  decoration: const BoxDecoration(
+                                    color: AVRColors.terracotta,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Text(
+                                    '$cartCount',
+                                    style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -526,7 +686,7 @@ class _CustomerMobileShell extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AVRTextStyles.labelSmall.copyWith(
                             fontSize: 10.5,
-                            color: selected ? AVRColors.primaryGreen : AVRColors.enterpriseTextSecondary,
+                            color: selected ? AVRColors.primaryEmerald : AVRColors.secondaryText,
                             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                           ),
                         ),

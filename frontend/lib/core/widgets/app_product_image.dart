@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:avrgreen/core/theme/app_theme.dart';
 import 'package:avrgreen/core/models/image_metadata.dart';
+import 'package:avrgreen/core/utils/product_image_resolver.dart';
 
 enum AppProductImageType {
   thumbnail,
@@ -38,6 +39,29 @@ class AppProductImage extends StatelessWidget {
     this.onTap,
   });
 
+  static String _resolveInput(
+    String? imagePath,
+    String? imageUrl,
+    String? crop,
+    String? cropName,
+  ) {
+    final explicit = (imagePath ?? imageUrl ?? '').trim();
+    final label = (crop ?? cropName ?? '').trim();
+    if (explicit.isNotEmpty) {
+      return ProductImageResolver.resolve(
+            images: [explicit],
+            commonName: label,
+            crop: label,
+          ).imagePath ??
+          '';
+    }
+    return ProductImageResolver.resolve(
+          commonName: label,
+          crop: label,
+        ).imagePath ??
+        '';
+  }
+
   /// Quick factory for Compact Marketplace Product Cards
   factory AppProductImage.card({
     String? imagePath,
@@ -51,7 +75,7 @@ class AppProductImage extends StatelessWidget {
     VoidCallback? onTap,
   }) {
     return AppProductImage(
-      imagePath: imagePath ?? imageUrl ?? 'assets/images/products/tomato.jpg',
+      imagePath: _resolveInput(imagePath, imageUrl, crop, cropName),
       fallbackCrop: crop ?? cropName,
       type: AppProductImageType.card,
       width: width,
@@ -71,13 +95,14 @@ class AppProductImage extends StatelessWidget {
     double height = 260,
     VoidCallback? onTap,
   }) {
+    final resolved = _resolveInput(imagePath, imageUrl, crop, cropName);
     return AppProductImage(
-      imagePath: imagePath ?? imageUrl ?? 'assets/images/products/tomato.jpg',
+      imagePath: resolved,
       fallbackCrop: crop ?? cropName,
       type: AppProductImageType.hero,
       height: height,
       borderRadius: BorderRadius.zero,
-      showVerifiedBadge: true,
+      showVerifiedBadge: resolved.isNotEmpty,
       onTap: onTap,
     );
   }
@@ -92,7 +117,7 @@ class AppProductImage extends StatelessWidget {
     BorderRadius? borderRadius,
   }) {
     return AppProductImage(
-      imagePath: imagePath ?? imageUrl ?? 'assets/images/products/tomato.jpg',
+      imagePath: _resolveInput(imagePath, imageUrl, crop, cropName),
       fallbackCrop: crop ?? cropName,
       type: AppProductImageType.thumbnail,
       width: size,
@@ -110,7 +135,7 @@ class AppProductImage extends StatelessWidget {
     VoidCallback? onTap,
   }) {
     return AppProductImage(
-      imagePath: imagePath ?? imageUrl ?? 'assets/images/products/tomato.jpg',
+      imagePath: (imagePath ?? imageUrl ?? '').trim(),
       type: AppProductImageType.galleryThumb,
       width: size,
       height: size,
@@ -249,6 +274,9 @@ class AppProductImage extends StatelessWidget {
   }
 
   Widget _buildImageCore(BuildContext context, {int? cacheWidth}) {
+    if (imagePath.trim().isEmpty) {
+      return _buildGracefulFallback();
+    }
     if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
       return Image.network(
         imagePath,
@@ -297,36 +325,40 @@ class AppProductImage extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      color: AVRColors.forestGreenSurface,
+      color: AVRColors.mintGlass.withValues(alpha: 0.72),
       padding: EdgeInsets.all(isCompact ? 4 : 6),
       child: Center(
         child: isCompact
             ? Icon(
                 _getCropIcon(fallbackCrop),
                 size: ((height ?? width ?? 48) * 0.45).clamp(16.0, 26.0),
-                color: AVRColors.forestGreen,
+                color: AVRColors.primaryEmerald,
               )
             : Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(_getCropIcon(fallbackCrop), size: 28, color: AVRColors.forestGreen.withValues(alpha: 0.8)),
-                  const SizedBox(height: 3),
+                  Icon(
+                    _getCropIcon(fallbackCrop),
+                    size: 28,
+                    color: AVRColors.primaryEmerald.withValues(alpha: 0.85),
+                  ),
+                  const SizedBox(height: 4),
                   Text(
-                    fallbackCrop ?? 'Nursery Variety',
+                    fallbackCrop ?? 'Nursery Category',
                     style: const TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.bold,
-                      color: AVRColors.forestGreenDark,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: AVRColors.deepForest,
                     ),
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 1),
-                  Text(
-                    'Verified Stock',
-                    style: TextStyle(fontSize: 8, color: Colors.grey.shade600),
+                  const SizedBox(height: 2),
+                  const Text(
+                    'Category Placeholder',
+                    style: TextStyle(fontSize: 8.5, color: AVRColors.secondaryText),
                   ),
                 ],
               ),

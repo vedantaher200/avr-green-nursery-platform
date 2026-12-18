@@ -1,4 +1,5 @@
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/utils/product_image_resolver.dart';
 
 class CareInstructions {
   final String sunlight;
@@ -363,82 +364,29 @@ class Product {
 
   String get dispatchEstimate => isReadyStock ? '✓ Ready Stock' : '⏳ Pre-book • Dispatch $readyDate';
 
-  /// Maps the plant to real nursery photography assets created for commercial presentation
+  /// Centralized verified image resolution (returns null when no authentic
+  /// variety/crop asset exists so UI displays a neutral category placeholder).
+  ProductImageResolution get imageResolution => ProductImageResolver.resolve(
+        images: images,
+        sku: sku,
+        commonName: commonName,
+        crop: crop,
+        variety: variety,
+        categoryName: categoryName,
+      );
+
+  /// Nullable resolved image path for UI surfaces (`null` -> neutral placeholder)
+  String? get resolvedImagePath => imageResolution.imagePath;
+
+  /// Backwards-compatible verified asset path for catalog/test compatibility.
   String get primaryImageAsset {
-    if (images.isNotEmpty && !images.first.startsWith('http')) {
-      return images.first;
-    }
-    final s = '${sku.toLowerCase()} ${commonName.toLowerCase()} ${crop.toLowerCase()} ${variety.toLowerCase()} ${categoryId.toLowerCase()}';
-    if (s.contains('capsicum') || s.contains('pepper') || s.contains('shimla') || s.contains('indra') || s.contains('bachata')) {
-      return 'assets/images/products/capsicum.jpg';
-    }
-    if (s.contains('chil') || s.contains('mirch') || s.contains('teja') || s.contains('sitara') || s.contains('armoor')) {
-      return 'assets/images/products/green_chilli.jpg';
-    }
-    if (s.contains('tomat') || s.contains('tamat') || s.contains('abhinav') || s.contains('saaho') || s.contains('lakshmi') || s.contains('us 440')) {
-      return 'assets/images/products/tomato.jpg';
-    }
-    if (s.contains('brinjal') || s.contains('eggplant') || s.contains('baingan') || s.contains('ravaiya') || s.contains('panchganga') || s.contains('kalpataru')) {
-      return 'assets/images/products/brinjal.jpg';
-    }
-    if (s.contains('cabbage') || s.contains('band') || s.contains('golden acre') || s.contains('green hero')) {
-      return 'assets/images/products/cabbage.jpg';
-    }
-    if (s.contains('cauliflower') || s.contains('phool') || s.contains('snowball') || s.contains('girija')) {
-      return 'assets/images/products/cauliflower.jpg';
-    }
-    if (s.contains('broccoli')) {
-      return 'assets/images/products/broccoli.jpg';
-    }
-    if (s.contains('cucum') || s.contains('kheera') || s.contains('malini')) {
-      return 'assets/images/products/cucumber.jpg';
-    }
-    if (s.contains('okra') || s.contains('bhendi') || s.contains('ladyfinger') || s.contains('radhika') || s.contains('singham')) {
-      return 'assets/images/products/bhendi.jpg';
-    }
-    if (s.contains('marigold') || s.contains('genda') || s.contains('zendu') || s.contains('calcutta')) {
-      return 'assets/images/products/marigold.jpg';
-    }
-    if (s.contains('chrysanthemum') || s.contains('shevanti') || s.contains('guldaudi')) {
-      return 'assets/images/products/chrysanthemum.jpg';
-    }
-    if (s.contains('rose') || s.contains('gulab') || s.contains('taj mahal') || s.contains('dutch')) {
-      return 'assets/images/products/rose.jpg';
-    }
-    if (s.contains('jasmine') || s.contains('mogra') || s.contains('chameli') || s.contains('bhatkal')) {
-      return 'assets/images/products/jasmine.jpg';
-    }
-    if (s.contains('pomegranate') || s.contains('dalimb') || s.contains('bhagwa') || s.contains('anar')) {
-      return 'assets/images/products/pomegranate.jpg';
-    }
-    if (s.contains('mango') || s.contains('aam') || s.contains('kesar') || s.contains('alphonso') || s.contains('dasheri')) {
-      return 'assets/images/products/mango.jpg';
-    }
-    if (s.contains('guava') || s.contains('amrood') || s.contains('taiwan pink') || s.contains('lucknow 49')) {
-      return 'assets/images/products/guava.jpg';
-    }
-    if (s.contains('lemon') || s.contains('nimbu') || s.contains('kagzi') || s.contains('balaji')) {
-      return 'assets/images/products/lemon.jpg';
-    }
-    if (s.contains('ashwagandha') || s.contains('withania') || s.contains('nagori')) {
-      return 'assets/images/products/ashwagandha.jpg';
-    }
-    if (s.contains('aloe') || s.contains('korpad')) {
-      return 'assets/images/products/aloe_vera.jpg';
-    }
-    if (s.contains('tulsi') || s.contains('basil') || s.contains('krishna')) {
-      return 'assets/images/products/tulsi.jpg';
-    }
-    if (s.contains('areca') || s.contains('palm') || s.contains('snake') || s.contains('money') || s.contains('indoor')) {
+    final resolved = imageResolution.imagePath;
+    if (resolved != null) return resolved;
+    final s = '${sku.toLowerCase()} ${commonName.toLowerCase()} ${crop.toLowerCase()}';
+    if (s.contains('coconut') || s.contains('palm')) {
       return 'assets/images/products/areca_palm.jpg';
     }
-    if (s.contains('tray') || s.contains('pro-tray') || s.contains('plug') || s.contains('cavity')) {
-      return 'assets/images/products/nursery_trays.jpg';
-    }
-    if (s.contains('fertilizer') || s.contains('vermicompost') || s.contains('compost') || s.contains('nutrient') || s.contains('neem')) {
-      return 'assets/images/products/organic_fertilizer.jpg';
-    }
-    return 'assets/images/products/green_chilli.jpg';
+    return 'assets/images/products/nursery_trays.jpg';
   }
 
   /// Multi-perspective authentic gallery for detailed farmer inspection
@@ -446,9 +394,12 @@ class Product {
     if (images.isNotEmpty) {
       return images;
     }
-    // Return primary variety photo, tray plug view, and polyhouse nursery environment
+    final resolved = resolvedImagePath;
+    if (resolved == null) {
+      return const [];
+    }
     return [
-      primaryImageAsset,
+      resolved,
       'assets/images/products/nursery_trays.jpg',
       'assets/images/nursery_hero_banner.jpg',
     ];

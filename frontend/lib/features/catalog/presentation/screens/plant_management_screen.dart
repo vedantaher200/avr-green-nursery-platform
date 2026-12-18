@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/data/avr_repositories.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/product_image_resolver.dart';
 import '../../../../core/widgets/app_product_image.dart';
 import '../../../../core/widgets/enterprise_components.dart';
 import '../../../auth/data/providers/auth_provider.dart';
@@ -127,10 +128,17 @@ class _PlantManagementScreenState extends ConsumerState<PlantManagementScreen> {
                 width: 44,
                 height: 44,
                 child: AppProductImage.thumbnail(
-                  imageUrl: (p['images'] is List && (p['images'] as List).isNotEmpty)
-                      ? (p['images'] as List).first.toString()
-                      : null,
-                  cropName: p['common_name']?.toString() ?? 'Plant',
+                  imageUrl: ProductImageResolver.resolve(
+                    images: (p['images'] is List)
+                        ? (p['images'] as List).map((e) => e.toString()).toList()
+                        : const [],
+                    sku: p['sku']?.toString() ?? '',
+                    commonName: p['common_name']?.toString() ?? '',
+                    crop: p['crop']?.toString() ?? '',
+                    variety: p['variety']?.toString() ?? '',
+                    categoryName: p['category_name']?.toString() ?? '',
+                  ).imagePath,
+                  cropName: (p['crop'] ?? p['common_name'] ?? 'Plant').toString(),
                   size: 44,
                 ),
               ),
@@ -561,10 +569,17 @@ class _PlantManagementScreenState extends ConsumerState<PlantManagementScreen> {
                               width: 36,
                               height: 36,
                               child: AppProductImage.thumbnail(
-                                imageUrl: (p['images'] is List && (p['images'] as List).isNotEmpty)
-                                    ? (p['images'] as List).first.toString()
-                                    : null,
-                                cropName: p['common_name']?.toString() ?? 'Plant',
+                                imageUrl: ProductImageResolver.resolve(
+                                  images: (p['images'] is List)
+                                      ? (p['images'] as List).map((e) => e.toString()).toList()
+                                      : const [],
+                                  sku: p['sku']?.toString() ?? '',
+                                  commonName: p['common_name']?.toString() ?? '',
+                                  crop: p['crop']?.toString() ?? '',
+                                  variety: p['variety']?.toString() ?? '',
+                                  categoryName: p['category_name']?.toString() ?? '',
+                                ).imagePath,
+                                cropName: (p['crop'] ?? p['common_name'] ?? 'Plant').toString(),
                                 size: 36,
                               ),
                             ),
@@ -648,10 +663,17 @@ class _PlantManagementScreenState extends ConsumerState<PlantManagementScreen> {
                             width: 44,
                             height: 44,
                             child: AppProductImage.thumbnail(
-                              imageUrl: (p['images'] is List && (p['images'] as List).isNotEmpty)
-                                  ? (p['images'] as List).first.toString()
-                                  : null,
-                              cropName: p['common_name']?.toString() ?? 'Plant',
+                              imageUrl: ProductImageResolver.resolve(
+                                images: (p['images'] is List)
+                                    ? (p['images'] as List).map((e) => e.toString()).toList()
+                                    : const [],
+                                sku: p['sku']?.toString() ?? '',
+                                commonName: p['common_name']?.toString() ?? '',
+                                crop: p['crop']?.toString() ?? '',
+                                variety: p['variety']?.toString() ?? '',
+                                categoryName: p['category_name']?.toString() ?? '',
+                              ).imagePath,
+                              cropName: (p['crop'] ?? p['common_name'] ?? 'Plant').toString(),
                               size: 44,
                             ),
                           ),

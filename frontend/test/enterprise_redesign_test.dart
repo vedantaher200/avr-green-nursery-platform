@@ -1,6 +1,10 @@
 import 'package:avrgreen/core/theme/app_theme.dart';
+import 'package:avrgreen/core/utils/product_image_resolver.dart';
 import 'package:avrgreen/core/widgets/enterprise_components.dart';
+import 'package:avrgreen/core/widgets/glass_components.dart';
 import 'package:avrgreen/features/auth/presentation/screens/login_screen.dart';
+import 'package:avrgreen/features/catalog/data/models/product_model.dart';
+import 'package:avrgreen/features/catalog/presentation/widgets/compact_product_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,16 +14,84 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   GoogleFonts.config.allowRuntimeFetching = false;
 
-  group('AVR GREEN Enterprise Design System & Components', () {
-    test('Verifies exact enterprise color palette tokens', () {
-      expect(AVRColors.deepEmerald, const Color(0xFF123D32));
-      expect(AVRColors.primaryGreen, const Color(0xFF176B52));
-      expect(AVRColors.accentSage, const Color(0xFFA5BFA8));
-      expect(AVRColors.warmIvory, const Color(0xFFF7F8F3));
+  group('AVR GREEN Modern Glass Emerald + Soft Cream Design System', () {
+    test('Verifies exact Emerald + Soft Cream Modern Glass palette tokens', () {
+      expect(AVRColors.primaryEmerald, const Color(0xFF087F5B));
+      expect(AVRColors.deepForest, const Color(0xFF183C30));
+      expect(AVRColors.softCream, const Color(0xFFF8F5EA));
+      expect(AVRColors.mintGlass, const Color(0xFFDDF3E8));
       expect(AVRColors.whiteSurface, const Color(0xFFFFFFFF));
-      expect(AVRColors.enterpriseTextPrimary, const Color(0xFF172B24));
-      expect(AVRColors.enterpriseTextSecondary, const Color(0xFF738078));
-      expect(AVRColors.enterpriseBorder, const Color(0xFFE5EBE5));
+      expect(AVRColors.primaryText, const Color(0xFF20382E));
+      expect(AVRColors.secondaryText, const Color(0xFF718078));
+      expect(AVRColors.glassBorder, const Color(0x2E087F5B));
+      expect(AVRColors.primaryGreen, AVRColors.primaryEmerald);
+      expect(AVRColors.deepEmerald, AVRColors.deepForest);
+      expect(AVRColors.warmIvory, AVRColors.softCream);
+    });
+
+    test('ProductImageResolver enforces strict crop accuracy and neutral placeholders', () {
+      final tomato = ProductImageResolver.resolve(
+        commonName: 'Hybrid Tomato Aryaman',
+        crop: 'Tomato',
+        variety: 'Aryaman',
+      );
+      expect(tomato.imagePath, 'assets/images/products/tomato.jpg');
+      expect(tomato.status, ImageVerificationStatus.verifiedCrop);
+
+      final balram = ProductImageResolver.resolve(
+        commonName: 'Chilli Balram Seedlings',
+        crop: 'Chilli',
+        variety: 'Balram',
+      );
+      expect(balram.imagePath, 'assets/images/products/green_chilli.jpg');
+
+      final nandini = ProductImageResolver.resolve(
+        commonName: 'Chilli Nandini Seedlings',
+        crop: 'Chilli',
+        variety: 'Nandini',
+      );
+      expect(nandini.imagePath, 'assets/images/products/green_chilli.jpg');
+
+      final cabbage = ProductImageResolver.resolve(
+        commonName: 'Golden Acre Cabbage',
+        crop: 'Cabbage',
+        variety: 'Golden Acre',
+      );
+      expect(cabbage.imagePath, 'assets/images/products/cabbage.jpg');
+
+      final cauliflower = ProductImageResolver.resolve(
+        commonName: 'Snowball Cauliflower',
+        crop: 'Cauliflower',
+        variety: 'Snowball 16',
+      );
+      expect(cauliflower.imagePath, 'assets/images/products/cauliflower.jpg');
+
+      // Items without matching verified crop asset MUST return null (neutral placeholder),
+      // never an unrelated Tomato or Chilli photo.
+      for (final unverified in [
+        ('Monstera Deliciosa', 'Indoor', 'Deliciosa'),
+        ('Fiddle Leaf Fig', 'Indoor', 'Ficus Lyrata'),
+        ('Golden Pothos', 'Indoor', 'Epipremnum'),
+        ('Snake Plant Golden Hahnii', 'Indoor', 'Sansevieria'),
+        ('Sugarcane Seedlings Co 86032', 'Sugarcane', 'Co 86032'),
+        ('Terracotta Pot Large', 'Pots & Planters', 'Terracotta'),
+      ]) {
+        final res = ProductImageResolver.resolve(
+          commonName: unverified.$1,
+          crop: unverified.$2,
+          variety: unverified.$3,
+        );
+        expect(res.imagePath, isNull, reason: '${unverified.$1} must use placeholder');
+        expect(res.status, ImageVerificationStatus.categoryPlaceholder);
+      }
+
+      final customUrl = ProductImageResolver.resolve(
+        images: ['https://cdn.avrgreen.in/chilli_balram.jpg'],
+        commonName: 'Chilli Balram',
+        crop: 'Chilli',
+      );
+      expect(customUrl.imagePath, 'https://cdn.avrgreen.in/chilli_balram.jpg');
+      expect(customUrl.status, ImageVerificationStatus.verifiedCustom);
     });
 
     testWidgets('Verifies light and dark enterprise themes inside widget tree',
@@ -210,14 +282,22 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('LoginScreen renders cleanly across 1440px, 1280px, 768px and 390px viewports',
+    testWidgets('All 10 required viewport widths render Glass components and LoginScreen without overflow',
         (tester) async {
-      final sizes = [
-        const Size(1440, 900),
-        const Size(1280, 800),
-        const Size(768, 1024),
-        const Size(390, 844),
+      const sizes = [
+        Size(320, 640),
+        Size(360, 740),
+        Size(375, 812),
+        Size(390, 844),
+        Size(412, 915),
+        Size(430, 932),
+        Size(768, 1024),
+        Size(1024, 768),
+        Size(1280, 800),
+        Size(1440, 900),
       ];
+
+      addTearDown(tester.view.resetPhysicalSize);
 
       for (final size in sizes) {
         tester.view.physicalSize = size;
@@ -235,10 +315,99 @@ void main() {
 
         expect(find.byKey(const Key('farmer_phone_field')), findsOneWidget);
         expect(find.byKey(const Key('farmer_pin_field')), findsOneWidget);
-        expect(tester.takeException(), isNull, reason: 'Overflow at $size');
+        expect(tester.takeException(), isNull, reason: 'LoginScreen overflow at $size');
       }
+    });
+
+    testWidgets('Glass UI surfaces and CompactProductCard render cleanly across mobile and desktop widths',
+        (tester) async {
+      const sizes = [
+        Size(320, 640),
+        Size(360, 740),
+        Size(375, 812),
+        Size(390, 844),
+        Size(412, 915),
+        Size(430, 932),
+        Size(768, 1024),
+        Size(1024, 768),
+        Size(1280, 800),
+        Size(1440, 900),
+      ];
 
       addTearDown(tester.view.resetPhysicalSize);
+
+      const sampleProduct = Product(
+        id: 'test-tomato-1',
+        sku: 'VEG-TOM-ARY',
+        commonName: 'Tomato Aryaman F1',
+        crop: 'Tomato',
+        variety: 'Aryaman',
+        price: 2.5,
+        trayPrice: 250,
+        categoryId: 'cat-veg',
+        categoryName: 'Vegetables',
+        availableStock: 1200,
+        care: CareInstructions(
+          sunlight: 'Full Sun',
+          watering: 'Daily Drip',
+          fertilizer: 'NPK 19:19:19',
+          temperature: '20°C - 32°C',
+        ),
+      );
+
+      for (final size in sizes) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AVRTheme.lightTheme,
+              home: Scaffold(
+                backgroundColor: AVRColors.softCream,
+                body: SingleChildScrollView(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const GlassSectionHeader(
+                        title: 'Featured Nurseries',
+                        subtitle: 'Verified varieties',
+                      ),
+                      const SizedBox(height: 8),
+                      GlassSearchInput(
+                        hint: 'Search Tomato, Chilli...',
+                        onChanged: (_) {},
+                      ),
+                      const SizedBox(height: 8),
+                      const Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          GlassPill(label: 'Vegetables', icon: Icons.eco_outlined),
+                          GlassPill(label: 'Verified Stock', icon: Icons.verified_outlined),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      GlassCard(
+                        child: SizedBox(
+                          height: 290,
+                          width: size.width >= 768 ? 220 : 180,
+                          child: const CompactProductCard(product: sampleProduct),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Featured Nurseries'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'Glass UI overflow at $size');
+      }
     });
 
     testWidgets('ConfirmationDialog confirms destructive actions', (tester) async {

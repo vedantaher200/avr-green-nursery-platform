@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/data/avr_repositories.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/product_image_resolver.dart';
+import '../../../../core/widgets/app_product_image.dart';
 import '../../../../core/widgets/enterprise_components.dart';
 import '../../../../core/widgets/invoice_download_helper.dart';
 import '../../../auth/data/providers/auth_provider.dart';
@@ -222,19 +224,23 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                   ...order.items.map((i) {
                     final qty = int.tryParse(i['quantity']?.toString() ?? '1') ?? 1;
                     final price = double.tryParse((i['unit_price'] ?? i['unitPrice'] ?? 0).toString()) ?? 0;
+                    final name = (i['common_name'] ?? 'Plant').toString();
+                    final resolved = ProductImageResolver.resolve(
+                      images: i['images'] is List ? List<String>.from(i['images']) : const [],
+                      sku: (i['sku'] ?? '').toString(),
+                      commonName: name,
+                      crop: (i['crop'] ?? name).toString(),
+                      variety: (i['variety'] ?? '').toString(),
+                    );
                     return ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: AVRColors.enterpriseGreenSurface,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(Icons.spa_outlined, size: 17, color: AVRColors.primaryGreen),
+                      leading: AppProductImage.thumbnail(
+                        imagePath: resolved.imagePath,
+                        cropName: name,
+                        size: 38,
                       ),
-                      title: Text('${i['common_name'] ?? 'Plant'}', style: AVRTextStyles.titleSmall),
+                      title: Text(name, style: AVRTextStyles.titleSmall),
                       subtitle: Text('$qty units × ₹${price.toStringAsFixed(2)}'),
                       trailing: Text('₹${(price * qty).toStringAsFixed(2)}', style: AVRTextStyles.titleSmall),
                     );

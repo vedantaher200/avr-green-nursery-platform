@@ -5,6 +5,10 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/widgets/network_retry_dialog.dart';
 import '../../../../core/widgets/app_product_image.dart';
+import '../../../../core/widgets/glass_components.dart';
+import '../../../../core/widgets/enterprise_components.dart';
+import '../../../auth/data/providers/auth_provider.dart';
+import '../../../order/data/providers/order_provider.dart';
 import '../../../catalog/data/models/product_model.dart';
 import '../../../catalog/data/providers/catalog_provider.dart';
 import '../../../catalog/presentation/widgets/compact_product_card.dart';
@@ -55,9 +59,16 @@ class StorefrontScreen extends ConsumerWidget {
 
     final categories = marketplaceCategories;
     final popularCrops = ref.watch(categoryCropsProvider);
+    final auth = ref.watch(authStateProvider);
+    final ordersAsync = ref.watch(ordersListProvider);
+    final greetingName = auth.fullName.trim().isNotEmpty
+        ? auth.fullName.trim()
+        : (auth.firstName?.trim().isNotEmpty == true
+            ? auth.firstName!.trim()
+            : 'Farmer Partner');
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8F5),
+      backgroundColor: AVRColors.softCream,
       body: SafeArea(
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
@@ -65,7 +76,12 @@ class StorefrontScreen extends ConsumerWidget {
             // ── Section 1: Location Selector & Brand Header ───────────────────
             SliverToBoxAdapter(
               child: Container(
-                color: Colors.white,
+                decoration: BoxDecoration(
+                  color: AVRColors.whiteSurface.withValues(alpha: 0.92),
+                  border: const Border(
+                    bottom: BorderSide(color: AVRColors.glassBorder),
+                  ),
+                ),
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                 child: Row(
                   children: [
@@ -199,6 +215,86 @@ class StorefrontScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(20),
                       borderSide: BorderSide.none,
                     ),
+                  ),
+                ),
+              ),
+            ),
+
+            // ── Section 2.0: Personalized Glass Welcome & Quick Shopping Access ─
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+                child: GlassCard(
+                  tintColor: AVRColors.mintGlass.withValues(alpha: 0.65),
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Welcome back, $greetingName',
+                                  style: AVRTextStyles.titleMedium.copyWith(
+                                    color: AVRColors.deepForest,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Explore verified seedlings & nursery trays near ${selectedLocation.city}',
+                                  style: AVRTextStyles.bodySmall.copyWith(
+                                    color: AVRColors.secondaryText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          GlassPill(
+                            label: '${allProducts.length} Varieties',
+                            icon: Icons.eco_outlined,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            GlassPill(
+                              label: 'All Plants',
+                              icon: Icons.grid_view_rounded,
+                              backgroundColor: AVRColors.whiteSurface,
+                              onTap: () => context.go('/catalog'),
+                            ),
+                            const SizedBox(width: 8),
+                            GlassPill(
+                              label: 'Offers',
+                              icon: Icons.local_offer_outlined,
+                              backgroundColor: AVRColors.whiteSurface,
+                              onTap: () => context.go('/offers'),
+                            ),
+                            const SizedBox(width: 8),
+                            GlassPill(
+                              label: 'Cart (${cart.totalItemCount})',
+                              icon: Icons.shopping_bag_outlined,
+                              backgroundColor: AVRColors.whiteSurface,
+                              onTap: () => context.go('/cart'),
+                            ),
+                            const SizedBox(width: 8),
+                            GlassPill(
+                              label: 'My Orders',
+                              icon: Icons.receipt_long_outlined,
+                              backgroundColor: AVRColors.whiteSurface,
+                              onTap: () => context.go('/orders'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -591,7 +687,7 @@ class StorefrontScreen extends ConsumerWidget {
                             ? 0.73
                             : crossAxisCount == 3
                                 ? 0.71
-                                : 0.67;
+                                : (width >= 400 ? 0.63 : 0.55);
                         return SliverGrid(
                           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: crossAxisCount,
@@ -809,6 +905,108 @@ class StorefrontScreen extends ConsumerWidget {
                       readTime: '5 min read',
                     ),
                   ],
+                ),
+              ),
+            ),
+
+            // ── Section 10.5: Recent Orders Summary (Live Backend Data) ──────
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                child: GlassCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      GlassSectionHeader(
+                        title: 'Recent Orders',
+                        subtitle: 'Live status from participating nurseries',
+                        actionLabel: 'All Orders',
+                        onAction: () => context.go('/orders'),
+                      ),
+                      const SizedBox(height: 10),
+                      ordersAsync.when(
+                        loading: () => const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Center(
+                            child: SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AVRColors.primaryEmerald,
+                              ),
+                            ),
+                          ),
+                        ),
+                        error: (_, __) => Text(
+                          'Unable to load recent orders right now.',
+                          style: AVRTextStyles.bodySmall.copyWith(
+                            color: AVRColors.secondaryText,
+                          ),
+                        ),
+                        data: (orders) {
+                          if (orders.isEmpty) {
+                            return Row(
+                              children: [
+                                const Icon(
+                                  Icons.shopping_bag_outlined,
+                                  color: AVRColors.primaryEmerald,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'No orders placed yet. Start shopping verified varieties!',
+                                    style: AVRTextStyles.bodySmall.copyWith(
+                                      color: AVRColors.secondaryText,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () => context.go('/catalog'),
+                                  child: const Text('Browse'),
+                                ),
+                              ],
+                            );
+                          }
+                          return Column(
+                            children: orders.take(2).map((o) {
+                              return ListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                onTap: () => context.push('/orders/${o.id}'),
+                                leading: Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: AVRColors.mintGlass,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Icon(
+                                    Icons.receipt_long_outlined,
+                                    color: AVRColors.primaryEmerald,
+                                    size: 18,
+                                  ),
+                                ),
+                                title: Text(
+                                  o.orderNumber,
+                                  style: AVRTextStyles.titleSmall,
+                                ),
+                                subtitle: Text(
+                                  '₹${o.totalAmount.toStringAsFixed(0)} • ${o.locationName}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AVRTextStyles.bodySmall,
+                                ),
+                                trailing: StatusBadge(status: o.status),
+                              );
+                            }).toList(),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

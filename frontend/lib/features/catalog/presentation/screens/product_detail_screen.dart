@@ -6,6 +6,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/widgets/app_product_image.dart';
 import '../../../../core/widgets/app_feedback.dart';
 import '../../../customer/data/providers/cart_provider.dart';
+import '../../../customer/data/providers/wishlist_provider.dart';
 import '../../../customer/presentation/widgets/farmer_prebooking_modal.dart';
 import '../../data/models/product_model.dart';
 import '../../data/providers/catalog_provider.dart';
@@ -65,7 +66,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     final gallery = product.galleryImages;
     final currentImage = _selectedImageIndex < gallery.length
         ? gallery[_selectedImageIndex]
-        : product.primaryImageAsset;
+        : (product.resolvedImagePath ?? '');
 
     // Calculate total price based on selected unit and quantity
     double calculatedTotal;
@@ -112,6 +113,27 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   ),
                 ),
                 actions: [
+                  Consumer(
+                    builder: (ctx, cRef, _) {
+                      final saved = cRef.watch(wishlistProvider).contains(product.id);
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 4, top: 8, bottom: 8),
+                        child: CircleAvatar(
+                          backgroundColor: Colors.white.withValues(alpha: 0.92),
+                          child: IconButton(
+                            tooltip: saved ? 'Remove from Saved' : 'Save Plant',
+                            icon: Icon(
+                              saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                              color: saved ? AVRColors.error : AVRColors.deepForest,
+                              size: 20,
+                            ),
+                            onPressed: () =>
+                                cRef.read(wishlistProvider.notifier).toggle(product.id),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                   Padding(
                     padding: const EdgeInsets.all(8.0),
                     child: Stack(

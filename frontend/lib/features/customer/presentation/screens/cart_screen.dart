@@ -193,7 +193,7 @@ class CartScreen extends ConsumerWidget {
                           children: [
                             // Botanical Seedling Photograph
                             AppProductImage.thumbnail(
-                              imageUrl: item.product.primaryImageAsset,
+                              imageUrl: item.product.resolvedImagePath,
                               cropName: item.product.crop,
                               size: 72,
                               borderRadius: BorderRadius.circular(12),

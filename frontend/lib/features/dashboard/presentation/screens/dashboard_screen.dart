@@ -208,9 +208,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: theme.cardTheme.color ?? AVRColors.whiteSurface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: border),
+                    color: Colors.white.withValues(alpha: 0.88),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AVRColors.glassBorder),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AVRColors.deepForest.withValues(alpha: 0.04),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Wrap(
                     spacing: 10,
@@ -392,6 +399,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     // Owner / Manager / Staff
     final overview = ref.watch(ownerInventoryOverviewProvider).value;
+    final allOrders = ref.watch(ordersListProvider).value ?? [];
+    final pendingOrdersCount = allOrders
+        .where((o) => o.status == 'pending' || o.status == 'requested')
+        .length;
     final data = _filteredReport ?? {};
     final totalRevenue = role == 'staff'
         ? _numVal(data['sales_today'])
@@ -411,18 +422,26 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     return [
       DashboardStatCard(
-        title: role == 'staff' ? "Today's Revenue" : 'Period Revenue',
+        title: role == 'staff' ? "Today's Revenue" : 'Total Revenue',
         value: '₹${totalRevenue.toStringAsFixed(0)}',
         subtitle: '$totalOrders non-cancelled orders',
         icon: Icons.currency_rupee_rounded,
         onTap: role == 'staff' ? () => context.go('/orders') : () => context.go('/reports'),
       ),
       DashboardStatCard(
-        title: 'Plant Varieties',
+        title: 'Pending Orders',
+        value: '$pendingOrdersCount',
+        subtitle: '${allOrders.isNotEmpty ? allOrders.length : totalOrders} total orders',
+        icon: Icons.pending_actions_rounded,
+        accentColor: AVRColors.warning,
+        onTap: () => context.go('/orders'),
+      ),
+      DashboardStatCard(
+        title: 'Product Count',
         value: '$totalPlants',
         subtitle: 'Ready stock: ${_formatNum(overview?.totalReadyStock ?? 0)} units',
         icon: Icons.eco_outlined,
-        accentColor: AVRColors.success,
+        accentColor: AVRColors.primaryEmerald,
         onTap: () => context.go('/manage-plants'),
       ),
       DashboardStatCard(
@@ -434,19 +453,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         onTap: () => context.go('/inventory'),
       ),
       DashboardStatCard(
-        title: 'Pending Deliveries',
-        value: '$_pendingDeliveriesCount',
-        subtitle: 'Assigned or in transit',
-        icon: Icons.local_shipping_outlined,
-        accentColor: AVRColors.terracotta,
-        onTap: () => context.go('/deliveries'),
-      ),
-      DashboardStatCard(
-        title: 'Customers',
+        title: 'Total Customers',
         value: '$totalCustomers',
-        subtitle: 'Reserved units: ${_formatNum(overview?.totalReservedStock ?? 0)}',
+        subtitle: 'Pending deliveries: $_pendingDeliveriesCount',
         icon: Icons.people_outline_rounded,
-        accentColor: AVRColors.deepEmerald,
+        accentColor: AVRColors.deepForest,
         onTap: () => context.go('/customers'),
       ),
       DashboardStatCard(
@@ -454,7 +465,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         value: _formatNum(overview?.totalPrebookedQuantity ?? 0),
         subtitle: '${overview?.pendingPrebookingsCount ?? 0} pending approvals',
         icon: Icons.bookmark_added_outlined,
-        accentColor: AVRColors.warning,
+        accentColor: AVRColors.terracotta,
         onTap: () => context.go('/inventory'),
       ),
     ];
@@ -473,9 +484,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: theme.cardTheme.color ?? AVRColors.whiteSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border),
+        color: Colors.white.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AVRColors.glassBorder),
+        boxShadow: [
+          BoxShadow(
+            color: AVRColors.deepForest.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -565,9 +583,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: theme.cardTheme.color ?? AVRColors.whiteSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border),
+        color: Colors.white.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AVRColors.glassBorder),
+        boxShadow: [
+          BoxShadow(
+            color: AVRColors.deepForest.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -721,9 +746,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: theme.cardTheme.color ?? AVRColors.whiteSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border),
+        color: Colors.white.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AVRColors.glassBorder),
+        boxShadow: [
+          BoxShadow(
+            color: AVRColors.deepForest.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -772,9 +804,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: theme.cardTheme.color ?? AVRColors.whiteSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border),
+        color: Colors.white.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AVRColors.glassBorder),
+        boxShadow: [
+          BoxShadow(
+            color: AVRColors.deepForest.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,5 +1,7 @@
 library;
 
+import '../../../../core/utils/product_image_resolver.dart';
+
 /// Models for Nursery Owner Inventory, Future Stock, Pre-Bookings & Announcements
 
 class DemandSignalModel {
@@ -190,31 +192,17 @@ class OwnerProductModel {
     }
   }
 
-  /// Primary photographic asset
-  String get primaryImageAsset {
-    if (images.isNotEmpty && !images.first.startsWith('http')) {
-      return images.first;
-    }
-    final s = '${sku.toLowerCase()} ${commonName.toLowerCase()} ${crop.toLowerCase()} ${variety.toLowerCase()}';
-    if (s.contains('capsicum') || s.contains('shimla')) return 'assets/images/products/capsicum.jpg';
-    if (s.contains('chil') || s.contains('mirch')) return 'assets/images/products/green_chilli.jpg';
-    if (s.contains('tomat') || s.contains('tamat')) return 'assets/images/products/tomato.jpg';
-    if (s.contains('brinjal') || s.contains('baingan')) return 'assets/images/products/brinjal.jpg';
-    if (s.contains('cabbage')) return 'assets/images/products/cabbage.jpg';
-    if (s.contains('cauliflower')) return 'assets/images/products/cauliflower.jpg';
-    if (s.contains('marigold') || s.contains('zendu')) return 'assets/images/products/marigold.jpg';
-    if (s.contains('chrysanthemum') || s.contains('shevanti')) return 'assets/images/products/chrysanthemum.jpg';
-    if (s.contains('rose') || s.contains('gulab')) return 'assets/images/products/rose.jpg';
-    if (s.contains('mango') || s.contains('kesar')) return 'assets/images/products/mango.jpg';
-    if (s.contains('guava') || s.contains('amrood')) return 'assets/images/products/guava.jpg';
-    if (s.contains('lemon') || s.contains('nimbu')) return 'assets/images/products/lemon.jpg';
-    if (s.contains('pomegranate') || s.contains('dalimb')) return 'assets/images/products/pomegranate.jpg';
-    if (s.contains('ashwagandha')) return 'assets/images/products/ashwagandha.jpg';
-    if (s.contains('aloe')) return 'assets/images/products/aloe_vera.jpg';
-    if (s.contains('tulsi')) return 'assets/images/products/tulsi.jpg';
-    if (s.contains('areca') || s.contains('palm')) return 'assets/images/products/areca_palm.jpg';
-    return 'assets/images/products/tomato.jpg';
-  }
+  /// Resolved crop/product photographic asset (or null -> neutral placeholder)
+  String? get resolvedImagePath => ProductImageResolver.resolve(
+        images: images,
+        sku: sku,
+        commonName: commonName,
+        crop: crop,
+        variety: variety,
+      ).imagePath;
+
+  /// Primary photographic asset (empty string triggers neutral placeholder)
+  String get primaryImageAsset => resolvedImagePath ?? '';
 }
 
 class PreBookingModel {
