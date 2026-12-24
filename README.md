@@ -46,7 +46,7 @@ The system addresses the fragmented spreadsheets, stock discrepancies, manual in
  (Multi-Tenant Schema)       (Tokens / Cache)          (Local / R2 / S3)
 ```
 
-- **Frontend**: Flutter 3.47+, Dart 3.13+, Material 3 Botanical Design System, Riverpod 2.6 state management, GoRouter 13.2 with role guards, Dio 5.11 HTTP client.
+- **Frontend**: Flutter 3.47+, Dart 3.13+, Material 3 Modern Glass Design System (Emerald + Soft Cream), Riverpod 2.6 state management, GoRouter 13.2 with role guards, Dio 5.11 HTTP client.
 - **Backend**: Node.js v25+, Express.js 4.18, TypeScript 5.3, Modular Monolith architecture.
 - **Database**: PostgreSQL with UUID primary keys, normalized tables, constraints (`quantity_available >= 0`), indexes, and Row Level Security (RLS) policies.
 - **Security**: JWT Access + Refresh token rotation, bcrypt hashing, Helmet security headers, rate limiting, and server-enforced tenant authorization.
@@ -57,17 +57,72 @@ The system addresses the fragmented spreadsheets, stock discrepancies, manual in
 
 ---
 
-## 🎨 Design System & Botanical Palette
+## 🎨 Modern Glass Design System (Emerald + Soft Cream)
 
-Optimized for mobile one-hand touch interaction, outdoor visibility, and botanical elegance:
+Built with a **Modern Glass** visual direction pairing deep botanical contrast with airy soft-cream surfaces and subtle emerald-tinted borders, optimized for outdoor readability and one-hand mobile interaction:
+
 | Token | Color Code | Role |
 |---|---|---|
-| **Deep Forest Green** | `#1F5D3A` | Primary brand color, headers, primary buttons |
-| **Warm Terracotta** | `#C9713D` | Secondary accent, CTAs, buy now, badges |
-| **Soft Sage** | `#A8C5A0` | Light accent, backgrounds, subtle borders |
-| **Success** | `#3C9A5F` | Confirmed orders, in-stock indicators |
-| **Warning** | `#D98E27` | Low-stock warnings, in-transit status |
-| **Error** | `#B84C3C` | Destructive actions, out of stock |
+| **Primary Emerald** | `#087F5B` | Primary actions, active navigation states, key accents |
+| **Deep Forest** | `#183C30` | Desktop navigation rail, high-contrast headers & branding |
+| **Soft Cream** | `#F8F5EA` | App backdrop across customer storefront, catalog & profile |
+| **Mint Glass** | `#DDF3E8` | Icon wells, neutral product image placeholders, soft chips |
+| **White Surface** | `#FFFFFF` | Elevated surfaces and translucent glass card base |
+| **Primary Text** | `#20382E` | Primary body copy and headings |
+| **Secondary Text** | `#718078` | Supporting labels, metadata, and subtitles |
+| **Glass Border** | `#2E087F5B` | Translucent emerald border for cards, pills, and inputs |
+
+Reusable primitives live in `frontend/lib/core/widgets/glass_components.dart`:
+- **`GlassCard`**: Translucent surface with `18px` rounded corners, subtle `glassBorder`, optional `BackdropFilter` (`enableBlur: false` by default for smooth performance on low-end mobile GPUs), and ink splash feedback.
+- **`GlassPill`**: Rounded glass filter/action chip with icon support.
+- **`GlassSearchInput`**: Pill-shaped search bar with clear action.
+- **`GlassSectionHeader`**: Consistent section heading with optional subtitle and trailing action.
+
+Legacy semantic tokens (`Success`, `Warning`, `Error`) remain preserved in `frontend/lib/core/theme/app_theme.dart` for accessible status indicators across all routes. See [PREMIUM_UI_IMPLEMENTATION.md](PREMIUM_UI_IMPLEMENTATION.md) for full details.
+
+---
+
+## 📊 Separate Customer / Farmer & Admin / Owner Experiences
+
+The platform routes users into tailored, role-guarded experiences inside `frontend/lib/core/shell/main_shell.dart`:
+
+- **Customer / Farmer Dashboard & Marketplace (`storefront_screen.dart`):**
+  - Personalized **Glass Welcome & Quick Shopping Access** card bound to `authStateProvider`.
+  - Live **Recent Orders** card powered by `ordersListProvider`.
+  - **Catalog & Search** (`catalog_screen.dart`) with availability and saved filter chips (`All Stock`, `Ready Now`, `Pre-Book`, `Saved (N)`), sorting (`Featured`, `Price Low → High`, `Price High → Low`, `Top Rated`), and persistent `SharedPreferences` wishlist (`wishlist_provider.dart`).
+  - Product details, cart, checkout, order history/detail thumbnails, and customer profile with live saved-plant count.
+- **Admin / Owner Dashboard & Operations (`dashboard_screen.dart`):**
+  - Role-gated access (`owner`, `manager`, `staff`, `super_admin`) using Modern Glass `DashboardStatCard` components (`enterprise_components.dart`).
+  - Live PostgreSQL-backed KPI grid: **Total Revenue**, **Pending Orders** (with total count), **Product Count** (with ready stock units), **Low Stock Alerts**, **Total Customers** (with pending deliveries), and **Pre-Booked Supply**.
+  - Quick navigation strip, Sales Analytics (`fl_chart`), Low-Stock Alerts, Recent Transactions, Top Selling Plants, Calendar, Plant Management CRUD, Inventory, Delivery Fleet, Reports, and Business Profile.
+
+---
+
+## 📱 Mobile-First Responsive Design
+
+Designed around a **Mobile-First (`70%` Mobile + `30%` Desktop)** layout strategy:
+
+- **Adaptive Customer Navigation Shell:**
+  - **Mobile (`< 900px`):** Frosted glass `NavigationBar` wrapped in `SafeArea` with 5 destinations (**Home**, **Categories**, **Cart** with live badge, **Orders**, **Profile**).
+  - **Desktop (`>= 900px`):** Expanded **Deep Forest (`#183C30`)** navigation rail adding direct access to **Offers**.
+- **Bounded Card & Grid Scaling:**
+  - `CompactProductCard` bounds thumbnail height relative to available cell dimensions and keeps the primary CTA pinned at the bottom to prevent overflow on narrow devices.
+  - Responsive 2-column mobile grid aspect ratios scale from `0.55` (`< 400px`) to `0.63` (`400px–599px`) and up to `0.73` on desktop.
+- **Viewport Verification:** All 10 target widths (`320px`, `360px`, `375px`, `390px`, `412px`, `430px`, `768px`, `1024px`, `1280px`, `1440px`) pass automated Flutter widget geometry tests with zero overflow exceptions. See [RESPONSIVE_TEST_REPORT.md](RESPONSIVE_TEST_REPORT.md).
+
+---
+
+## 🖼️ Product Image Verification System
+
+To guarantee accurate botanical imagery with zero misleading fallbacks, all product-rendering surfaces resolve images through `ProductImageResolver` (`frontend/lib/core/utils/product_image_resolver.dart`) and render them via `AppProductImage` (`frontend/lib/core/widgets/app_product_image.dart`):
+
+1. **Verified Backend Media First:** Uses remote `http(s)` URLs or product-specific assets when populated on the database record.
+2. **Strict Crop Matching:** Falls back only to verified local crop assets (`frontend/assets/images/products/`, 23 bundled `.jpg` assets).
+3. **Neutral Mint Glass Placeholder:** When no verified variety or crop photo exists, returns `null` so `AppProductImage` displays a neutral Mint Glass category placeholder instead of an unrelated vegetable image (e.g., `tomato.jpg` / `green_chilli.jpg`).
+
+- **Audit Coverage:** All **49 active PostgreSQL product records** audited (`41` verified crop matches / `83.7%`, `8` neutral Mint Glass placeholders / `16.3%`, `0` cross-crop mismatches).
+- **Integrated Surfaces:** Storefront, Catalog, `CompactProductCard`, Product Details, Cart, Checkout, Order History & Details, Admin Plant Management, and Admin Inventory.
+- See [PRODUCT_IMAGE_AUDIT.md](PRODUCT_IMAGE_AUDIT.md) for the complete SKU-by-SKU audit table.
 
 ---
 
@@ -113,17 +168,18 @@ AVR-Green-Nursery-Platform/
 ├── frontend/
 │   ├── lib/
 │   │   ├── core/
-│   │   │   ├── theme/           # AVRColors, AVRTheme, Typography
+│   │   │   ├── theme/           # AVRColors (Emerald + Soft Cream), AVRTheme, Typography
+│   │   │   ├── shell/           # Role-adaptive mobile bottom bar & desktop rail
 │   │   │   ├── router/          # GoRouter with role guards
 │   │   │   ├── localization/    # English, Hindi, Marathi strings
 │   │   │   ├── network/         # ApiClient (Dio with auth interceptor)
-│   │   │   └── widgets/         # Buttons, Cards, Inputs, Metric Tiles
+│   │   │   ├── utils/           # ProductImageResolver & helpers
+│   │   │   └── widgets/         # GlassCard, AppProductImage, Buttons, Metric Tiles
 │   │   ├── features/
 │   │   │   ├── auth/            # Login, Register, OTP verification
-│   │   │   ├── dashboard/       # Role-adaptive KPI dashboard
 │   │   │   ├── catalog/         # Plants, Categories, Plant Management CRUD
-│   │   │   ├── customer/        # Storefront, Plant details, Cart, Checkout, Profile
-│   │   │   ├── dashboard/       # Role-adaptive KPI dashboard & Business Profile
+│   │   │   ├── customer/        # Storefront, Wishlist, Cart, Checkout, Profile
+│   │   │   ├── dashboard/       # Admin/Owner KPI dashboard & Business Profile
 │   │   │   ├── delivery/        # Fleet console & live Socket.IO GPS tracking
 │   │   │   ├── inventory/       # Multi-location stock, batches & pre-bookings
 │   │   │   ├── management/      # Customers, Employees, Attendance, Suppliers, Billing, Notifications, Settings
@@ -132,7 +188,8 @@ AVR-Green-Nursery-Platform/
 │   │   │   └── superadmin/      # Tenant onboarding, plans, platform audit logs
 │   │   └── main.dart            # Flutter app root
 │   ├── test/
-│   │   └── widget_test.dart     # Flutter widget & unit tests
+│   │   ├── enterprise_redesign_test.dart # Glass UI, 10-viewport & image resolver tests
+│   │   └── widget_test.dart              # Flutter widget & unit tests
 │   └── pubspec.yaml
 │
 ├── 01-PRD.md                    # Product Requirements Document
@@ -144,6 +201,9 @@ AVR-Green-Nursery-Platform/
 ├── DATABASE_SETUP.md            # PostgreSQL Schema, RLS & Migration Guide
 ├── RUN_PROJECT.md               # Windows / Chrome / Android Runbook
 ├── PROJECT_AUDIT.md             # Phase 1 Full Repository Audit
+├── PREMIUM_UI_IMPLEMENTATION.md # Modern Glass UI/UX Redesign Summary
+├── PRODUCT_IMAGE_AUDIT.md       # 49-Product Image Verification Audit
+├── RESPONSIVE_TEST_REPORT.md    # 10-Viewport Responsive Verification Report
 ├── IMPLEMENTATION_STATUS.md     # Engineering Status & Verification Summary
 └── README.md                    # Project Overview & Quick Start
 ```
@@ -152,7 +212,7 @@ AVR-Green-Nursery-Platform/
 
 ## 🧪 Verification & Automated Testing
 
-See [RUN_PROJECT.md](file:///c:/Users/vedan/OneDrive/Desktop/AVRGREEN-Nursery-Platform/RUN_PROJECT.md), [API_DOCUMENTATION.md](file:///c:/Users/vedan/OneDrive/Desktop/AVRGREEN-Nursery-Platform/API_DOCUMENTATION.md), and [DATABASE_SETUP.md](file:///c:/Users/vedan/OneDrive/Desktop/AVRGREEN-Nursery-Platform/DATABASE_SETUP.md) for complete setup and endpoint details.
+See [RUN_PROJECT.md](RUN_PROJECT.md), [API_DOCUMENTATION.md](API_DOCUMENTATION.md), [DATABASE_SETUP.md](DATABASE_SETUP.md), [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md), and [RESPONSIVE_TEST_REPORT.md](RESPONSIVE_TEST_REPORT.md) for complete setup, endpoint, and verification details.
 
 Run backend compilation & tests (`tenant_isolation.test.ts`, `offers_and_invoices.test.ts`, `e2e_workflows.test.ts`):
 ```bash
