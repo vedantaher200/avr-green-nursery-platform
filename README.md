@@ -46,14 +46,41 @@ The system addresses the fragmented spreadsheets, stock discrepancies, manual in
  (Multi-Tenant Schema)       (Tokens / Cache)          (Local / R2 / S3)
 ```
 
-- **Frontend**: Flutter 3.47+, Dart 3.13+, Material 3 Modern Glass Design System (Emerald + Soft Cream), Riverpod 2.6 state management, GoRouter 13.2 with role guards, Dio 5.11 HTTP client.
-- **Backend**: Node.js v25+, Express.js 4.18, TypeScript 5.3, Modular Monolith architecture.
+- **Frontend**: Flutter 3.47+, Dart 3.13+ (`sdk: '>=3.2.0 <4.0.0'`), Material 3 Modern Glass Design System (Emerald + Soft Cream), Riverpod (`flutter_riverpod ^2.4.10`) state management, GoRouter (`^13.2.0`) with role guards, Dio (`^5.4.1`) HTTP client.
+- **Backend**: Node.js 20+ (verified on v25.2.1), Express.js 4.18, TypeScript 5.3, Modular Monolith architecture.
 - **Database**: PostgreSQL with UUID primary keys, normalized tables, constraints (`quantity_available >= 0`), indexes, and Row Level Security (RLS) policies.
 - **Security**: JWT Access + Refresh token rotation, bcrypt hashing, Helmet security headers, rate limiting, and server-enforced tenant authorization.
 - **External Provider Abstractions**:
   - `PaymentProvider`: Provider-agnostic interface with **SandboxPaymentProvider** for verifiable local testing (UPI, Card, Net Banking, COD) and **RazorpayPaymentProvider** for production HMAC verification.
   - `StorageProvider`: **LocalStorageProvider** for local file streaming and **CloudflareR2StorageProvider** for cloud assets.
   - `NotificationProvider`: Multi-channel persistence for In-App notifications with development logging for SMS, Email, and Push notifications.
+
+---
+
+## 🚀 Quick Start (Local Setup)
+
+**Prerequisites:** Node.js 20+, PostgreSQL 16/18 on port `5432` (required), Flutter SDK 3.47+ / Dart 3.13+, and Redis 7.x on port `6379` (optional in development — falls back to in-memory token store).
+
+### 1. Backend API
+```powershell
+cd backend
+npm.cmd install
+Copy-Item .env.example .env            # Configure local DB credentials & secrets
+npm.cmd run seed                       # First-time database setup only
+npx.cmd ts-node src/db/migrate_enterprise_core.ts
+npm.cmd run dev                        # Hot-reload dev server (or npm run build && npm start)
+```
+Verify startup at `http://localhost:5000/health`, `http://localhost:5000/ready`, and Swagger UI at `http://localhost:5000/api-docs`.
+
+### 2. Frontend App (Flutter)
+```powershell
+cd frontend
+flutter.bat pub get
+flutter.bat run -d chrome --dart-define=API_URL=http://localhost:5000/api/v1/
+```
+Other targets: replace `-d chrome` with `-d windows`, or use `-d android --dart-define=API_URL=http://10.0.2.2:5000/api/v1/` for the Android Emulator.
+
+For full native and Docker Compose instructions, see [RUN_PROJECT.md](RUN_PROJECT.md).
 
 ---
 
@@ -122,6 +149,7 @@ To guarantee accurate botanical imagery with zero misleading fallbacks, all prod
 
 - **Audit Coverage:** All **49 active PostgreSQL product records** audited (`41` verified crop matches / `83.7%`, `8` neutral Mint Glass placeholders / `16.3%`, `0` cross-crop mismatches).
 - **Integrated Surfaces:** Storefront, Catalog, `CompactProductCard`, Product Details, Cart, Checkout, Order History & Details, Admin Plant Management, and Admin Inventory.
+- **Populating Real Photos:** Upload species/variety images via **Admin → Plant Management** (`POST /api/v1/products` or `PATCH /api/v1/products/:id`) to replace the 8 placeholder SKUs (`POT-CER-14`, `PLANT-FIC-06`, `PLANT-POT-05`, `PLANT-HIB-09`, `PLANT-MON-01`, `PLANT-SNK-02`, `ANG-SUG-860`, `POT-TERR-15`).
 - See [PRODUCT_IMAGE_AUDIT.md](PRODUCT_IMAGE_AUDIT.md) for the complete SKU-by-SKU audit table.
 
 ---
@@ -161,7 +189,9 @@ AVR-Green-Nursery-Platform/
 │   │   ├── app.ts               # Express bootstrap & route mounting
 │   │   └── server.ts            # Server entrypoint & graceful shutdown
 │   ├── tests/
-│   │   └── tenant_isolation.test.ts # Mandatory 25-assertion test suite
+│   │   ├── tenant_isolation.test.ts    # Multi-tenant isolation suite (25 assertions)
+│   │   ├── offers_and_invoices.test.ts # Offers & invoice workflow assertions
+│   │   └── e2e_workflows.test.ts       # End-to-end API workflow suite (33 assertions)
 │   ├── package.json
 │   └── tsconfig.json
 │
@@ -188,8 +218,11 @@ AVR-Green-Nursery-Platform/
 │   │   │   └── superadmin/      # Tenant onboarding, plans, platform audit logs
 │   │   └── main.dart            # Flutter app root
 │   ├── test/
-│   │   ├── enterprise_redesign_test.dart # Glass UI, 10-viewport & image resolver tests
-│   │   └── widget_test.dart              # Flutter widget & unit tests
+│   │   ├── enterprise_redesign_test.dart         # Glass UI, 10-viewport & image resolver tests
+│   │   ├── mobile_marketplace_viewport_test.dart # Mobile viewport checks
+│   │   ├── multilingual_localization_test.dart   # EN / HI / MR localization checks
+│   │   ├── realistic_product_image_test.dart     # Product image asset checks
+│   │   └── widget_test.dart                      # Flutter widget & unit tests
 │   └── pubspec.yaml
 │
 ├── 01-PRD.md                    # Product Requirements Document

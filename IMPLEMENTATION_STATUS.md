@@ -1,8 +1,8 @@
 # AVR GREEN Implementation Status
 
-**Last Updated:** 2026-12-24
-**Current Baseline Commit:** `176570b` (`origin/main` — Modern Glass UI redesign & product image audit)
-**Current Phase:** Modern Glass Mobile-First UI/UX Redesign Committed & Synced; Project Documentation Consolidated
+**Last Updated:** 2026-12-25
+**Current Baseline Commit:** `7bb7953` (`origin/main` — documentation update on top of `176570b` Modern Glass UI redesign)
+**Current Phase:** Modern Glass Mobile-First UI/UX Redesign Synced; Quick Start & Repository Documentation Verified
 
 ---
 
@@ -33,9 +33,13 @@
   - Updated `README.md` to reflect the Emerald + Soft Cream Modern Glass design system, separate Customer/Farmer and Admin/Owner dashboards, mobile-first responsive architecture (`320px..1440px`), and centralized 49-product image verification system.
   - Replaced local `file:///` references in `README.md` with GitHub-safe relative documentation links and fixed duplicate `dashboard/` entry in the repository tree.
   - Refreshed `IMPLEMENTATION_STATUS.md` to record baseline commit `176570b` and current verified status.
+- [x] **Quick Start & Accuracy Improvements (2026-12-25):**
+  - Added a concise **Quick Start (Local Setup)** section to `README.md` covering prerequisites, backend `.env.example`/seed/migration/health checks, and Flutter `--dart-define=API_URL=...` commands for Chrome, Windows, and Android Emulator.
+  - Aligned dependency and runtime versions in `README.md` with `frontend/pubspec.yaml` and `RUN_PROJECT.md` (`Node.js 20+`, `flutter_riverpod ^2.4.10`, `go_router ^13.2.0`, `dio ^5.4.1`).
+  - Expanded repository test directory documentation to match actual suites (`backend/tests/` and `frontend/test/`) and documented product photo upload endpoints for replacing placeholder SKUs.
 
 ## Remaining Items / Optional Next Actions
 
 - **Live Chrome Visual Inspection (Optional):** Interactive browser visual inspection across all 10 viewport widths was not re-run after the Glass UI edits (automated widget geometry and `flutter build web` succeeded). Run backend + `flutter run -d chrome` when ready to review visually.
 - **Database Product Photos (Content):** All 49 DB products currently store `images: []`; upload species/variety photos via Admin Plant Management for the 8 placeholder SKUs (`POT-CER-14`, `PLANT-FIC-06`, `PLANT-POT-05`, `PLANT-HIB-09`, `PLANT-MON-01`, `PLANT-SNK-02`, `ANG-SUG-860`, `POT-TERR-15`) if real photos are desired.
-- **Latest Documentation Re-Verification:** Test and build counts above reflect the verified `176570b` baseline; no application source code or database schema was modified in the `2026-12-24` documentation update.
+- **Latest Documentation Re-Verification:** Test and build counts above reflect the verified `176570b` baseline; no application source code or database schema was modified in the `2026-12-24` or `2026-12-25` documentation updates.
